@@ -1,9 +1,11 @@
+// lib/screens/splash_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
 import 'login_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'user_dashboard_screen.dart';
+import '../services/session_service.dart'; // ✅ PENTING: IMPORT INI
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -18,14 +20,13 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
 
-  // ⚠️ BYPASS MODE - UNTUK TESTING UI
-  final String BYPASS_MODE = 'login'; // ✅ DIUBAH KE 'login'
+  // Atur ke 'login' untuk produksi!!!
+  final String BYPASS_MODE = 'login';
 
   @override
   void initState() {
     super.initState();
 
-    // Durasi animasi dibuat 2 detik agar lebih smooth
     _controller = AnimationController(
       duration: const Duration(milliseconds: 2000),
       vsync: this,
@@ -65,7 +66,20 @@ class _SplashScreenState extends State<SplashScreen>
         nextScreen = const UserDashboardScreen();
         break;
       default:
-        nextScreen = const LoginScreen(); // ✅ Ke login screen
+        bool isLoggedIn = await SessionService.isLoggedIn();
+
+        if (isLoggedIn) {
+          // Jika sudah login, cek tipenya
+          final userType = await SessionService.getUserType();
+          if (userType == 'kelompok' || userType == 'admin') {
+            nextScreen = const AdminDashboardScreen();
+          } else {
+            nextScreen = const UserDashboardScreen();
+          }
+        } else {
+          // Jika belum login, baru ke LoginScreen
+          nextScreen = const LoginScreen();
+        }
     }
 
     Navigator.pushReplacement(

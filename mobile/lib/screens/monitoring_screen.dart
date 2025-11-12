@@ -2,7 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/data_service.dart';
+import '../services/session_service.dart';
 import '../models/monitoring_model.dart';
 import '../widgets/monitoring_card.dart';
 
@@ -54,7 +55,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
   void _filterMonitoring() {
     List<MonitoringModel> filtered = _allMonitoring;
 
-    // Filter by search query
     if (_searchQuery.isNotEmpty) {
       filtered = filtered.where((monitoring) {
         return monitoring.kodeTernak.toLowerCase().contains(_searchQuery) ||
@@ -65,7 +65,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
       }).toList();
     }
 
-    // Filter by jenis
     if (_filterJenis != null && _filterJenis != 'Semua') {
       filtered = filtered
           .where((monitoring) => monitoring.jenis.toUpperCase() == _filterJenis)
@@ -81,8 +80,8 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
     setState(() => _isLoading = true);
 
     try {
-      int userId = await ApiService.getUserId();
-      final result = await ApiService.getMonitoringData(userId);
+      int userId = await SessionService.getUserId();
+      final result = await DataService.getMonitoringData(userId);
 
       if (mounted) {
         setState(() {
@@ -125,17 +124,14 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           ),
         ),
         centerTitle: true,
-        // ✅ Refresh icon removed - only pull-to-refresh available
       ),
       body: Column(
         children: [
-          // Search Bar Section
           Container(
             color: AppColors.primary,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               children: [
-                // Search TextField
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -179,8 +175,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
                     ),
                   ),
                 ),
-                
-                // Filter Chips
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 36,
@@ -191,7 +185,7 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
                       final jenis = _jenisHewan[index];
                       final isSelected = _filterJenis == jenis ||
                           (jenis == 'Semua' && _filterJenis == null);
-                      
+
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
@@ -222,8 +216,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
               ],
             ),
           ),
-
-          // Results count and filters
           if (!_isLoading)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -266,8 +258,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
                 ],
               ),
             ),
-
-          // Monitoring List
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -287,7 +277,7 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
                           itemBuilder: (context, index) {
                             return MonitoringCard(
                               monitoring: _filteredMonitoring[index],
-                              onStatusUpdated: _loadMonitoringData, // ✅ TAMBAHKAN INI!
+                              onStatusUpdated: _loadMonitoringData,
                             );
                           },
                         ),
@@ -300,7 +290,7 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
 
   Widget _buildEmptyState() {
     final hasActiveFilter = _searchQuery.isNotEmpty || _filterJenis != null;
-    
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),

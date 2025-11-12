@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../models/monitoring_model.dart';
 import '../screens/detail_perkembangan_screen.dart';
-import '../services/api_service.dart';
+import '../services/ternak_service.dart';
+import '../services/session_service.dart';
 
 class MonitoringCard extends StatelessWidget {
   final MonitoringModel monitoring;
@@ -35,9 +36,16 @@ class MonitoringCard extends StatelessWidget {
   // Check if has status monitoring (selain SEHAT/kosong)
   bool _hasStatusMonitoring(String kondisi) {
     if (kondisi.isEmpty || kondisi == '-') return false;
-    
-    final statusList = ['VAKSIN', 'BUNTING', 'MELAHIRKAN', 'SAKIT', 'BIRAHI', 'JUAL'];
-    
+
+    final statusList = [
+      'VAKSIN',
+      'BUNTING',
+      'MELAHIRKAN',
+      'SAKIT',
+      'BIRAHI',
+      'JUAL'
+    ];
+
     // Check if kondisi contains any of the status keywords
     final kondisiUpper = kondisi.toUpperCase();
     for (var status in statusList) {
@@ -45,7 +53,7 @@ class MonitoringCard extends StatelessWidget {
         return true;
       }
     }
-    
+
     // Check if kondisi equals status exactly
     return statusList.contains(kondisiUpper);
   }
@@ -53,14 +61,21 @@ class MonitoringCard extends StatelessWidget {
   // Extract status from kondisi (e.g., "Bunting - tess" -> "BUNTING")
   String _extractStatus(String kondisi) {
     final kondisiUpper = kondisi.toUpperCase();
-    final statusList = ['VAKSIN', 'BUNTING', 'MELAHIRKAN', 'SAKIT', 'BIRAHI', 'JUAL'];
-    
+    final statusList = [
+      'VAKSIN',
+      'BUNTING',
+      'MELAHIRKAN',
+      'SAKIT',
+      'BIRAHI',
+      'JUAL'
+    ];
+
     for (var status in statusList) {
       if (kondisiUpper.contains(status)) {
         return status;
       }
     }
-    
+
     return kondisi.toUpperCase();
   }
 
@@ -237,10 +252,12 @@ class MonitoringCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: _getStatusMonitoringColor(monitoring.kondisi).withOpacity(0.15),
+                            color: _getStatusMonitoringColor(monitoring.kondisi)
+                                .withOpacity(0.15),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _getStatusMonitoringColor(monitoring.kondisi).withOpacity(0.5),
+                              color: _getStatusMonitoringColor(monitoring.kondisi)
+                                  .withOpacity(0.5),
                               width: 1,
                             ),
                           ),
@@ -250,13 +267,15 @@ class MonitoringCard extends StatelessWidget {
                               Icon(
                                 _getStatusMonitoringIcon(monitoring.kondisi),
                                 size: 10,
-                                color: _getStatusMonitoringColor(monitoring.kondisi),
+                                color:
+                                    _getStatusMonitoringColor(monitoring.kondisi),
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 _getStatusMonitoringText(monitoring.kondisi),
                                 style: TextStyle(
-                                  color: _getStatusMonitoringColor(monitoring.kondisi),
+                                  color: _getStatusMonitoringColor(
+                                      monitoring.kondisi),
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -440,7 +459,8 @@ class MonitoringCard extends StatelessWidget {
                 _buildDetailRow('Kondisi', monitoring.kondisi),
                 _buildDetailRow('Status', monitoring.status),
                 _buildDetailRow('Peternak', monitoring.peternakName ?? 'N/A'),
-                _buildDetailRow('Tanggal Registrasi', monitoring.tglRegistrasi),
+                _buildDetailRow(
+                    'Tanggal Registrasi', monitoring.tglRegistrasi),
                 _buildDetailRow('Perkembangan', monitoring.perkembangan),
                 _buildDetailRow(
                     'Monitoring Date', _formatDate(monitoring.monitoringDate)),
@@ -593,10 +613,10 @@ class MonitoringCard extends StatelessWidget {
                         ? null
                         : () async {
                             // Get userId from SharedPreferences
-                            final userId = await ApiService.getUserId();
-                            
+                            final userId = await SessionService.getUserId();
+
                             // Call API to update status
-                            final result = await ApiService.updateStatusTernak(
+                            final result = await TernakService.updateStatusTernak(
                               userId: userId,
                               ternakId: monitoring.ternakId,
                               status: selectedStatus!,
@@ -605,15 +625,15 @@ class MonitoringCard extends StatelessWidget {
 
                             if (context.mounted) {
                               Navigator.pop(context);
-                              
+
                               // Show result message
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    result['message'] ?? 
-                                    (result['success']
-                                        ? 'Status berhasil diupdate!'
-                                        : 'Gagal update status'),
+                                    result['message'] ??
+                                        (result['success']
+                                            ? 'Status berhasil diupdate!'
+                                            : 'Gagal update status'),
                                   ),
                                   backgroundColor: result['success']
                                       ? Colors.green

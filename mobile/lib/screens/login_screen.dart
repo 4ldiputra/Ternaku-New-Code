@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_textfield.dart';
 import 'admin_dashboard_screen.dart';
@@ -13,9 +13,11 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController(); // ✅ Changed from email to username
+  final _usernameController =
+      TextEditingController(); // ✅ Changed from email to username
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   late AnimationController _animationController;
@@ -56,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     });
 
     try {
-      final result = await ApiService.loginUniversal(
+      final result = await AuthService.loginUniversal(
         username: _usernameController.text.trim(), // ✅ Changed parameter name
         password: _passwordController.text,
       );
@@ -69,15 +71,16 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             content: Text(result['message'] ?? 'Login berhasil!'),
             backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
 
         // ✅ Get role from response
         final userType = result['user_type'] ?? result['role'] ?? 'peternak';
-        
+
         print('Login Success - Routing to: $userType');
-        
+
         // ✅ Route based on role: kelompok → Admin Dashboard, peternak → User Dashboard
         if (userType == 'kelompok' || userType == 'admin') {
           Navigator.pushReplacement(
@@ -101,7 +104,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             content: Text(result['message'] ?? 'Login gagal'),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -112,7 +116,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           content: Text('Error: $e'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     } finally {
@@ -206,9 +211,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
                       // Title
                       const Text(
                         'TernaKU',
@@ -219,9 +224,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           letterSpacing: 1.5,
                         ),
                       ),
-                      
+
                       const SizedBox(height: 8),
-                      
+
                       // Subtitle
                       Text(
                         'Masuk ke akun Anda',
@@ -231,9 +236,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           letterSpacing: 0.5,
                         ),
                       ),
-                      
+
                       const SizedBox(height: 48),
-                      
+
                       // Form Card
                       Container(
                         width: double.infinity,
@@ -264,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 return null;
                               },
                             ),
-                            
+
                             const SizedBox(height: 16),
 
                             // Password
@@ -302,7 +307,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   ),
                                 ),
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16),
                                   child: Text(
                                     'atau',
                                     style: TextStyle(
@@ -401,9 +407,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           ],
                         ),
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
                       // Footer
                       Text(
                         '© 2025 TernaKU. Kelola ternak modern.',
@@ -413,7 +419,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      
+
                       const SizedBox(height: 24),
                     ],
                   ),

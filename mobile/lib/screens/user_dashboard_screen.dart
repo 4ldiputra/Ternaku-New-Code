@@ -1,7 +1,12 @@
+// lib/screens/user_dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/session_service.dart';
+import '../services/data_service.dart';
+import '../services/ternak_service.dart';
+import '../services/peternak_service.dart';
+import '../services/auth_service.dart';
 import '../models/laporan_model.dart';
 import '../models/penjualan_model.dart';
 import '../models/ternak_model.dart';
@@ -25,11 +30,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   String _userEmail = '';
   String _kelompokName = '';
   bool _isLoading = true;
-  
+
   LaporanModel? _laporan;
   List<PenjualanModel> _penjualanList = [];
   List<TernakModel> _ternakList = [];
-  List<MonitoringModel> _monitoringList = []; // ✅ ADD THIS
+  List<MonitoringModel> _monitoringList = [];
 
   @override
   void initState() {
@@ -43,25 +48,24 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     });
 
     try {
-      _userName = await ApiService.getUserName();
-      _userEmail = await ApiService.getUserEmail();
-      int userId = await ApiService.getUserId();
-      int kelompokId = await ApiService.getKelompokId();
+      _userName = await SessionService.getUserName();
+      _userEmail = await SessionService.getUserEmail();
+      int userId = await SessionService.getUserId();
+      int kelompokId = await SessionService.getKelompokId();
 
-      // Load all data
-      final laporanResult = await ApiService.getLaporanData(userId);
-      final penjualanResult = await ApiService.getPenjualanData(userId);
-      final ternakResult = await ApiService.getTernakData(userId);
-      final monitoringResult = await ApiService.getMonitoringData(userId); // ✅ ADD THIS
-      
-      // ✅ Get kelompok name from peternak list
+      final laporanResult = await DataService.getLaporanData(userId);
+      final penjualanResult = await DataService.getPenjualanData(userId);
+      final ternakResult = await TernakService.getTernakData(userId);
+      final monitoringResult = await DataService.getMonitoringData(userId);
+
       if (kelompokId > 0) {
-        final peternakResult = await ApiService.getListPeternak(kelompokId);
+        final peternakResult =
+            await PeternakService.getListPeternak(kelompokId);
         if (peternakResult['success'] && peternakResult['data'] != null) {
           final peternakList = peternakResult['data'] as List;
           if (peternakList.isNotEmpty) {
-            // Ambil kelompok_name dari data peternak pertama
-            _kelompokName = peternakList[0]['kelompok_name'] ?? 'Belum terdaftar';
+            _kelompokName =
+                peternakList[0]['kelompok_name'] ?? 'Belum terdaftar';
           }
         }
       }
@@ -72,7 +76,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             final data = laporanResult['data'];
             if (data is List && data.isNotEmpty) {
               _laporan = data[0];
-              // Try to get kelompok name from laporan (might be null)
               if (_kelompokName.isEmpty) {
                 try {
                   _kelompokName = _laporan?.kelompokName ?? 'Belum terdaftar';
@@ -89,7 +92,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           if (ternakResult['success']) {
             _ternakList = ternakResult['data'] ?? [];
           }
-          if (monitoringResult['success']) { // ✅ ADD THIS
+          if (monitoringResult['success']) {
             _monitoringList = monitoringResult['data'] ?? [];
           }
           _isLoading = false;
@@ -132,7 +135,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await ApiService.logout();
+              await AuthService.logout();
               if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
@@ -162,10 +165,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Modern App Bar
             _buildModernAppBar(),
-            
-            // Content
             Expanded(
               child: _isLoading
                   ? const Center(
@@ -179,7 +179,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       children: [
                         _buildDashboardTab(),
                         _buildPenjualanTab(),
-                        _buildMonitoringTab(), // ✅ ADD THIS
+                        _buildMonitoringTab(),
                         _buildTernakTab(),
                       ],
                     ),
@@ -188,8 +188,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         ),
       ),
       bottomNavigationBar: _buildBottomNavBar(),
-      // ✅ FAB untuk tambah ternak (muncul di tab Ternak - index 3)
-      floatingActionButton: _selectedIndex == 3 
+      floatingActionButton: _selectedIndex == 3
           ? FloatingActionButton.extended(
               onPressed: () async {
                 final result = await Navigator.push(
@@ -199,7 +198,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   ),
                 );
                 if (result == true) {
-                  _loadData(); // Refresh data setelah tambah ternak
+                  _loadData();
                 }
               },
               backgroundColor: AppColors.primary,
@@ -228,7 +227,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         children: [
           Row(
             children: [
-              // Avatar
               Container(
                 width: 56,
                 height: 56,
@@ -243,7 +241,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 ),
               ),
               const SizedBox(width: 16),
-              // User Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +265,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   ],
                 ),
               ),
-              // Refresh Button
               IconButton(
                 onPressed: _loadData,
                 icon: Icon(
@@ -280,7 +276,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              // Logout Button
               IconButton(
                 onPressed: _handleLogout,
                 icon: const Icon(
@@ -293,8 +288,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ),
             ],
           ),
-          
-          // Kelompok Badge
           if (_kelompokName.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
@@ -361,14 +354,14 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 index: 1,
               ),
               _buildNavItem(
-                icon: Icons.monitor_heart_rounded, // ✅ ADD THIS
+                icon: Icons.monitor_heart_rounded,
                 label: 'Monitoring',
                 index: 2,
               ),
               _buildNavItem(
                 icon: Icons.pets_rounded,
                 label: 'Ternak',
-                index: 3, // ✅ CHANGED from 2 to 3
+                index: 3,
               ),
             ],
           ),
@@ -383,7 +376,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     required int index,
   }) {
     final isSelected = _selectedIndex == index;
-    
+
     return InkWell(
       onTap: () {
         setState(() {
@@ -394,8 +387,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected 
-              ? AppColors.primary.withOpacity(0.1) 
+          color: isSelected
+              ? AppColors.primary.withOpacity(0.1)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
@@ -433,7 +426,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_laporan != null) ...[
-              // Section Title - More subtle
               Row(
                 children: [
                   Container(
@@ -457,8 +449,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              
-              // Stats Cards - Simpler, cleaner design
               _buildSimpleStatCard(
                 title: 'Total Ternak',
                 value: _laporan!.jumlahTernak.toString(),
@@ -467,7 +457,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 color: const Color(0xFF5B8DEF),
               ),
               const SizedBox(height: 12),
-              
               Row(
                 children: [
                   Expanded(
@@ -490,7 +479,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              
               _buildSimpleStatCard(
                 title: 'Total Laba',
                 value: 'Rp ${_formatNumber(_laporan!.laba)}',
@@ -498,10 +486,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 icon: Icons.account_balance_wallet_outlined,
                 color: const Color(0xFF38B87C),
               ),
-              
               const SizedBox(height: 24),
-              
-              // Info card - softer design
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -552,7 +537,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // Simple, clean stat card with white background
   Widget _buildSimpleStatCard({
     required String title,
     required String value,
@@ -579,7 +563,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       ),
       child: Row(
         children: [
-          // Icon container
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -593,7 +576,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          // Text info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,7 +618,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // Compact stat card for smaller stats
   Widget _buildCompactStatCard({
     required String title,
     required String value,
@@ -811,7 +792,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // ✅ Monitoring Tab with auto-refresh on status update
   Widget _buildMonitoringTab() {
     if (_monitoringList.isEmpty) {
       return _buildEmptyState(
@@ -830,7 +810,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         itemBuilder: (context, index) {
           return MonitoringCard(
             monitoring: _monitoringList[index],
-            onStatusUpdated: _loadData, // ✅ Auto refresh when status updated
+            onStatusUpdated: _loadData,
           );
         },
       ),

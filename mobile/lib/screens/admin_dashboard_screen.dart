@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/auth_service.dart';
+import '../services/data_service.dart';
+import '../services/session_service.dart';
 import '../models/laporan_model.dart';
 import '../widgets/info_card.dart';
 import 'login_screen.dart';
@@ -11,7 +13,7 @@ import 'data_ternak_screen.dart';
 import 'penjualan_screen.dart';
 import 'tambah_anggota_screen.dart';
 import 'daftar_anggota_screen.dart';
-import 'tambah_ternak_screen.dart'; // ✅ TAMBAHAN BARU
+import 'tambah_ternak_screen.dart'; 
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({Key? key}) : super(key: key);
@@ -40,10 +42,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     });
 
     try {
-      _userName = await ApiService.getUserName();
-      int userId = await ApiService.getUserId();
+      _userName = await SessionService.getUserName();
+      int userId = await SessionService.getUserId();
 
-      final laporanResult = await ApiService.getLaporanData(userId);
+      final laporanResult = await DataService.getLaporanData(userId);
 
       if (mounted) {
         setState(() {
@@ -86,7 +88,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           TextButton(
             onPressed: () async {
-              await ApiService.logout();
+              await AuthService.logout();
               if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
@@ -133,7 +135,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // ✅ TAMBAHAN BARU: Navigate to Tambah Anggota
   void _navigateToTambahAnggota() async {
     final result = await Navigator.push(
       context,
@@ -141,14 +142,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         builder: (context) => const TambahAnggotaScreen(),
       ),
     );
-    
-    // Refresh data jika berhasil tambah anggota
+
     if (result == true) {
       _loadData();
     }
   }
 
-  // ✅ TAMBAHAN BARU: Navigate to Daftar Anggota
   void _navigateToDaftarAnggota() {
     Navigator.push(
       context,
@@ -158,7 +157,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // ✅ TAMBAHAN BARU: Navigate to Tambah Ternak
   void _navigateToTambahTernak() async {
     final result = await Navigator.push(
       context,
@@ -166,8 +164,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         builder: (context) => const TambahTernakScreen(),
       ),
     );
-    
-    // Refresh data jika berhasil tambah ternak
+
     if (result == true) {
       _loadData();
     }
@@ -269,7 +266,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: AppColors.white,
                     shape: BoxShape.circle,
                   ),
@@ -313,9 +310,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   index: 0,
                 ),
 
-                // ✅ Tambah Anggota
+                // Tambah Anggota
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);
@@ -323,13 +321,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     },
                     leading: const Icon(
                       Icons.person_add,
-                      color: AppColors.grey, // ✅ Changed to grey for consistency
+                      color: AppColors.grey, 
                     ),
                     title: const Text(
                       'Tambah Anggota',
                       style: TextStyle(
                         color: AppColors.black,
-                        fontWeight: FontWeight.w500, // ✅ Changed to w500
+                        fontWeight: FontWeight.w500, 
                         fontSize: 14,
                       ),
                     ),
@@ -344,9 +342,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ),
 
-                // ✅ Daftar Anggota
+                // Daftar Anggota
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);
@@ -375,9 +374,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ),
 
-                // ✅ Tambah Hewan Ternak (moved above Data Hewan Ternak)
+                // Tambah Hewan Ternak (moved above Data Hewan Ternak)
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);
@@ -408,14 +408,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                 // Data Hewan Ternak (moved below Tambah)
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);
                       _navigateToDataTernak();
                     },
                     leading: const Icon(
-                      Icons.format_list_bulleted, // ✅ Changed to better icon for data/list
+                      Icons.format_list_bulleted, 
                       color: AppColors.grey,
                     ),
                     title: const Text(
@@ -439,7 +440,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                 // Monitoring
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);
@@ -470,7 +472,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                 // Penjualan (moved to bottom after Monitoring)
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
                       Navigator.pop(context);

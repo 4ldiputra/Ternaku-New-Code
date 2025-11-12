@@ -5,7 +5,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../config/app_colors.dart';
 import '../models/monitoring_model.dart';
-import '../services/api_service.dart';
+import '../services/ternak_service.dart';
 
 class DetailPerkembanganScreen extends StatefulWidget {
   final MonitoringModel monitoring;
@@ -54,9 +54,11 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
 
     try {
       // ✅ Use ternakId (not peternakId!)
-      print('🔄 Loading detail perkembangan for TernakID: ${widget.monitoring.ternakId}');
-      
-      final result = await ApiService.getDetailPerkembangan(widget.monitoring.ternakId);
+      print(
+          '🔄 Loading detail perkembangan for TernakID: ${widget.monitoring.ternakId}');
+
+      final result =
+          await TernakService.getDetailPerkembangan(widget.monitoring.ternakId);
 
       print('📥 Result received - Success: ${result['success']}');
       print('📊 Data: ${result['data']}');
@@ -66,9 +68,9 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
           _isLoading = false;
           if (result['success']) {
             _detailData = result['data'] ?? [];
-            
+
             print('✅ Detail data loaded: ${_detailData.length} records');
-            
+
             if (_detailData.isEmpty) {
               _errorMessage = 'Belum ada data perkembangan untuk ternak ini';
               print('⚠️ Data is empty');
@@ -83,7 +85,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Response API tidak valid. Mohon hubungi administrator.';
+          _errorMessage =
+              'Response API tidak valid. Mohon hubungi administrator.';
         });
       }
       print('❌ Format Error: $e');
@@ -99,16 +102,19 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   }
 
   // Hitung umur dari tanggal lahir ke tanggal monitoring
-  String _calculateAgeFromBirthDate(String birthDateStr, String monitoringDateStr) {
-    if (birthDateStr.isEmpty || birthDateStr == '-' || 
-        monitoringDateStr.isEmpty || monitoringDateStr == '-') {
+  String _calculateAgeFromBirthDate(
+      String birthDateStr, String monitoringDateStr) {
+    if (birthDateStr.isEmpty ||
+        birthDateStr == '-' ||
+        monitoringDateStr.isEmpty ||
+        monitoringDateStr == '-') {
       return '-';
     }
 
     try {
       final birthDate = DateTime.parse(birthDateStr);
       final monitoringDate = DateTime.parse(monitoringDateStr);
-      
+
       // Hitung selisih
       int years = monitoringDate.year - birthDate.year;
       int months = monitoringDate.month - birthDate.month;
@@ -117,7 +123,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       // Adjust jika hari negatif
       if (days < 0) {
         months--;
-        final previousMonth = DateTime(monitoringDate.year, monitoringDate.month, 0);
+        final previousMonth =
+            DateTime(monitoringDate.year, monitoringDate.month, 0);
         days += previousMonth.day;
       }
 
@@ -287,7 +294,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                                     }
                                   },
                                   child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 300),
+                                    duration:
+                                        const Duration(milliseconds: 300),
                                     curve: Curves.easeOut,
                                     decoration: BoxDecoration(
                                       color: _tabController.index == 0
@@ -348,7 +356,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                                     }
                                   },
                                   child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 300),
+                                    duration:
+                                        const Duration(milliseconds: 300),
                                     curve: Curves.easeOut,
                                     decoration: BoxDecoration(
                                       color: _tabController.index == 1
@@ -621,8 +630,9 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                       return touchedSpots.map((spot) {
                         final index = spot.x.toInt();
                         final detail = sortedData[index];
-                        final tanggal = detail['tanggal']?.toString() ?? 
-                                       detail['monitoring_date']?.toString() ?? '-';
+                        final tanggal = detail['tanggal']?.toString() ??
+                            detail['monitoring_date']?.toString() ??
+                            '-';
                         final formattedDate = _formatTanggal(tanggal);
                         return LineTooltipItem(
                           '#${index + 1}\n${spot.y.toStringAsFixed(1)} kg\n$formattedDate',
@@ -648,11 +658,11 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   // Helper function to get nice interval for axis
   double _getNiceInterval(double range) {
     if (range <= 0) return 10;
-    
+
     double rawInterval = range / 5; // Target ~5 labels
     double magnitude = pow(10, (log(rawInterval) / ln10).floor()).toDouble();
     double normalized = rawInterval / magnitude;
-    
+
     double niceNormalized;
     if (normalized < 1.5) {
       niceNormalized = 1;
@@ -663,7 +673,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
     } else {
       niceNormalized = 10;
     }
-    
+
     return niceNormalized * magnitude;
   }
 
@@ -725,7 +735,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   Widget _buildPerkembanganItem(Map<String, dynamic> detail, int index) {
     final perkembangan = detail['perkembangan']?.toString() ?? '-';
     // Gunakan monitoring_date jika tanggal tidak ada
-    final tanggal = detail['tanggal']?.toString() ?? detail['monitoring_date']?.toString() ?? '-';
+    final tanggal =
+        detail['tanggal']?.toString() ?? detail['monitoring_date']?.toString() ?? '-';
     final berat = detail['berat']?.toString() ?? '-';
     // Handle kondisi yang kosong
     final kondisiRaw = detail['kondisi']?.toString() ?? '';
@@ -794,15 +805,13 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
           ),
           const Divider(height: 20, thickness: 1, color: AppColors.grey),
           const SizedBox(height: 8),
-          _buildDetailItemRow(Icons.calendar_today, 'Tanggal', _formatTanggal(tanggal)),
+          _buildDetailItemRow(
+              Icons.calendar_today, 'Tanggal', _formatTanggal(tanggal)),
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.monitor_weight, 'Berat', '$berat kg'),
           const SizedBox(height: 8),
           _buildDetailItemRow(
-              Icons.cake, 
-              'Umur', 
-              _calculateAgeFromBirthDate(tglLahir, tanggal)
-          ),
+              Icons.cake, 'Umur', _calculateAgeFromBirthDate(tglLahir, tanggal)),
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.health_and_safety, 'Kondisi', kondisi),
         ],
@@ -812,13 +821,24 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
 
   String _formatTanggal(String dateStr) {
     if (dateStr == '-' || dateStr.isEmpty) return '-';
-    
+
     try {
       final date = DateTime.parse(dateStr);
       // Format: 31 Okt 2025, 16:01
       final months = [
-        '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
+        '',
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agt',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des'
       ];
       return '${date.day} ${months[date.month]} ${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     } catch (e) {

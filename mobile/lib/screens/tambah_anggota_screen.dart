@@ -1,6 +1,8 @@
+// lib/screens/tambah_anggota_screen.dart
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/peternak_service.dart'; // Diganti dari api_service.dart
+import '../services/session_service.dart'; // Digunakan untuk ambil userId/kelompokId
 import '../widgets/custom_button.dart';
 import '../widgets/custom_textfield.dart';
 
@@ -19,7 +21,7 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
   final _emailController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  
+
   bool _isLoading = false;
   int _userId = 0;
   int _kelompokId = 0;
@@ -31,11 +33,12 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
   }
 
   Future<void> _loadUserData() async {
-    _userId = await ApiService.getUserId();
-    _kelompokId = await ApiService.getKelompokId(); // ✅ Ambil kelompokId dari SharedPreferences
-    
+    _userId = await SessionService.getUserId();
+    _kelompokId =
+        await SessionService.getKelompokId(); // Ambil kelompokId dari SessionService
+
     print('🔍 Tambah Anggota - UserID: $_userId, KelompokID: $_kelompokId');
-    
+
     // Jika kelompokId = 0, gunakan userId sebagai fallback
     if (_kelompokId == 0) {
       _kelompokId = _userId;
@@ -64,7 +67,8 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
     });
 
     try {
-      final result = await ApiService.addPeternak(
+      // ✅ Menggunakan PeternakService.addPeternak
+      final result = await PeternakService.addPeternak(
         userId: _userId,
         kelompokId: _kelompokId,
         peternakName: _namaController.text.trim(),
@@ -83,7 +87,8 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
             content: Text(result['message'] ?? 'Anggota berhasil ditambahkan!'),
             backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
 
@@ -95,7 +100,8 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
             content: Text(result['message'] ?? 'Gagal menambah anggota'),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -106,7 +112,8 @@ class _TambahAnggotaScreenState extends State<TambahAnggotaScreen> {
           content: Text('Error: $e'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     } finally {

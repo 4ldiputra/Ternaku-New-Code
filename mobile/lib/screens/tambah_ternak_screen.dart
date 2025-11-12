@@ -1,7 +1,9 @@
+// lib/screens/tambah_ternak_screen.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/session_service.dart';
+import '../services/ternak_service.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_textfield.dart';
 
@@ -21,13 +23,13 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
   final _tglLahirController = TextEditingController();
   final _indukan1Controller = TextEditingController();
   final _indukan2Controller = TextEditingController();
-  
+
   bool _isLoading = false;
   int _userId = 0;
-  
+
   String _selectedJenis = 'SAPI';
   String _selectedJK = 'JANTAN';
-  
+
   final List<String> _jenisOptions = ['SAPI', 'KAMBING', 'DOMBA', 'KERBAU'];
   final List<String> _jkOptions = ['JANTAN', 'BETINA'];
 
@@ -35,17 +37,17 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
   void initState() {
     super.initState();
     _loadUserData();
-    _loadKode(); // ✅ Load kode from session
+    _loadKode(); // Load kode from session
   }
 
   Future<void> _loadUserData() async {
-    _userId = await ApiService.getUserId();
+    _userId = await SessionService.getUserId();
     print('🔍 Tambah Ternak - UserID: $_userId');
   }
 
-  // ✅ Auto-load kode from session
+  // Auto-load kode from session
   Future<void> _loadKode() async {
-    final kode = await ApiService.getKode();
+    final kode = await SessionService.getKode();
     setState(() {
       _kodeController.text = kode;
     });
@@ -83,7 +85,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
         );
       },
     );
-    
+
     if (picked != null) {
       setState(() {
         _tglLahirController.text = DateFormat('yyyy-MM-dd').format(picked);
@@ -101,7 +103,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
     });
 
     try {
-      final result = await ApiService.addTernak(
+      final result = await TernakService.addTernak(
         userId: _userId,
         kode: _kodeController.text.trim(),
         kodeTernak: _kodeTernakController.text.trim(),
@@ -110,11 +112,11 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
         jk: _selectedJK,
         ras: _rasController.text.trim(),
         tglLahir: _tglLahirController.text.trim(),
-        indukan1: _indukan1Controller.text.trim().isEmpty 
-            ? null 
+        indukan1: _indukan1Controller.text.trim().isEmpty
+            ? null
             : _indukan1Controller.text.trim(),
-        indukan2: _indukan2Controller.text.trim().isEmpty 
-            ? null 
+        indukan2: _indukan2Controller.text.trim().isEmpty
+            ? null
             : _indukan2Controller.text.trim(),
       );
 
@@ -126,7 +128,8 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
             content: Text(result['message'] ?? 'Ternak berhasil ditambahkan!'),
             backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
 
@@ -138,7 +141,8 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
             content: Text(result['message'] ?? 'Gagal menambah ternak'),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -149,7 +153,8 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
           content: Text('Error: $e'),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     } finally {
@@ -234,7 +239,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                 // Kode Field (Readonly - Auto from Session)
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.grey[200], // ✅ Grey background untuk readonly
+                    color: Colors.grey[200], // Grey background untuk readonly
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: AppColors.grey.withOpacity(0.3),
@@ -242,7 +247,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                   ),
                   child: TextFormField(
                     controller: _kodeController,
-                    enabled: false, // ✅ Readonly
+                    enabled: false, // Readonly
                     style: const TextStyle(
                       color: AppColors.black,
                       fontWeight: FontWeight.w600,
@@ -253,7 +258,8 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                       hintStyle: TextStyle(color: AppColors.grey),
                       prefixIcon: const Icon(Icons.tag, color: AppColors.grey),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -319,7 +325,8 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                       prefixIcon: Icon(Icons.pets, color: AppColors.primary),
                       hintText: 'Jenis Ternak',
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     items: _jenisOptions.map((jenis) {
                       return DropdownMenuItem(
@@ -349,10 +356,12 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                   child: DropdownButtonFormField<String>(
                     value: _selectedJK,
                     decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.transgender, color: AppColors.primary),
+                      prefixIcon:
+                          Icon(Icons.transgender, color: AppColors.primary),
                       hintText: 'Jenis Kelamin',
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     items: _jkOptions.map((jk) {
                       return DropdownMenuItem(

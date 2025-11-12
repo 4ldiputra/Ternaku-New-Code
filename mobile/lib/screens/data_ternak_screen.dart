@@ -2,7 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/session_service.dart';
+import '../services/ternak_service.dart';
 import '../models/ternak_model.dart';
 import '../widgets/ternak_card.dart';
 
@@ -79,8 +80,8 @@ class _DataTernakScreenState extends State<DataTernakScreen> {
     setState(() => _isLoading = true);
 
     try {
-      int userId = await ApiService.getUserId();
-      final result = await ApiService.getTernakData(userId);
+      int userId = await SessionService.getUserId();
+      final result = await TernakService.getTernakData(userId);
 
       if (mounted) {
         setState(() {
@@ -235,9 +236,9 @@ class _DataTernakScreenState extends State<DataTernakScreen> {
 
   String _formatNumber(int number) {
     return number.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
-    );
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
   }
 
   @override
@@ -482,8 +483,10 @@ class _DataTernakScreenState extends State<DataTernakScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],

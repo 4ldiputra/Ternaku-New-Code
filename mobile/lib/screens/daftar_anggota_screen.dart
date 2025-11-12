@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
-import '../services/api_service.dart';
+import '../services/peternak_service.dart';
+import '../services/session_service.dart';
 
 class DaftarAnggotaScreen extends StatefulWidget {
   const DaftarAnggotaScreen({Key? key}) : super(key: key);
@@ -25,10 +26,10 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
     setState(() => _isLoading = true);
 
     try {
-      _kelompokId = await ApiService.getKelompokId();
-      
+      _kelompokId = await SessionService.getKelompokId();
+
       // Fetch list peternak
-      final response = await ApiService.getListPeternak(_kelompokId);
+      final response = await PeternakService.getListPeternak(_kelompokId);
 
       if (mounted) {
         setState(() {
@@ -344,11 +345,14 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
                 const Divider(height: 32),
                 _buildDetailRow('Kelompok', anggota['kelompok_name'] ?? 'N/A'),
                 _buildDetailRow('Alamat', anggota['alamat'] ?? '-'),
-                _buildDetailRow('Telepon', anggota['phone1'] ?? anggota['phone2'] ?? '-'),
+                _buildDetailRow(
+                    'Telepon', anggota['phone1'] ?? anggota['phone2'] ?? '-'),
                 _buildDetailRow('Email', anggota['email'] ?? '-'),
-                _buildDetailRow('Gender', anggota['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
+                _buildDetailRow(
+                    'Gender', anggota['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
                 _buildDetailRow('Status', anggota['status'] ?? 'ACTIVE'),
-                _buildDetailRow('Tgl. Registrasi', _formatDate(anggota['tgl_registrasi'] ?? '')),
+                _buildDetailRow('Tgl. Registrasi',
+                    _formatDate(anggota['tgl_registrasi'] ?? '')),
               ],
             ),
           ),
