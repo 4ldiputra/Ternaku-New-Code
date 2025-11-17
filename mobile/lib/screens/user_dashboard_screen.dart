@@ -1,21 +1,22 @@
-// lib/screens/user_dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:provider/provider.dart'; 
 import '../config/app_colors.dart';
 import '../services/session_service.dart';
 import '../services/data_service.dart';
 import '../services/ternak_service.dart';
 import '../services/peternak_service.dart';
-import '../services/auth_service.dart';
 import '../models/laporan_model.dart';
 import '../models/penjualan_model.dart';
 import '../models/ternak_model.dart';
 import '../models/monitoring_model.dart';
-import '../widgets/info_card.dart';
 import '../widgets/ternak_card.dart';
 import '../widgets/monitoring_card.dart';
 import 'login_screen.dart';
 import 'tambah_ternak_screen.dart';
+import 'marketplace.dart';
+import '../utils/dialog.dart';
+import '../providers/app_state.dart';
 
 class UserDashboardScreen extends StatefulWidget {
   const UserDashboardScreen({Key? key}) : super(key: key);
@@ -25,11 +26,12 @@ class UserDashboardScreen extends StatefulWidget {
 }
 
 class _UserDashboardScreenState extends State<UserDashboardScreen> {
-  int _selectedIndex = 0;
+  int _selectedIndex = 1; 
   String _userName = '';
   String _userEmail = '';
   String _kelompokName = '';
   bool _isLoading = true;
+  bool _isLoggedIn = false;
 
   LaporanModel? _laporan;
   List<PenjualanModel> _penjualanList = [];
@@ -39,62 +41,85 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<AppState>(context, listen: false).initializeState();
+    });
     _loadData();
   }
 
   Future<void> _loadData() async {
+    final appState = Provider.of<AppState>(context, listen: false);
+    
     setState(() {
       _isLoading = true;
     });
 
     try {
-      _userName = await SessionService.getUserName();
-      _userEmail = await SessionService.getUserEmail();
-      int userId = await SessionService.getUserId();
-      int kelompokId = await SessionService.getKelompokId();
+      _isLoggedIn = await SessionService.isLoggedIn();
+      
+      if (_isLoggedIn) {
+        _userName = await SessionService.getUserName();
+        _userEmail = await SessionService.getUserEmail();
+        int userId = await SessionService.getUserId();
+        int kelompokId = await SessionService.getKelompokId();
+        
+        await appState.loadMarketplaceData(); 
 
-      final laporanResult = await DataService.getLaporanData(userId);
-      final penjualanResult = await DataService.getPenjualanData(userId);
-      final ternakResult = await TernakService.getTernakData(userId);
-      final monitoringResult = await DataService.getMonitoringData(userId);
+        final laporanResult = await DataService.getLaporanData(userId);
+        final penjualanResult = await DataService.getPenjualanData(userId);
+        final ternakResult = await TernakService.getTernakData(userId);
+        final monitoringResult = await DataService.getMonitoringData(userId);
 
-      if (kelompokId > 0) {
-        final peternakResult =
-            await PeternakService.getListPeternak(kelompokId);
-        if (peternakResult['success'] && peternakResult['data'] != null) {
-          final peternakList = peternakResult['data'] as List;
-          if (peternakList.isNotEmpty) {
-            _kelompokName =
-                peternakList[0]['kelompok_name'] ?? 'Belum terdaftar';
+        if (kelompokId > 0) {
+          final peternakResult =
+              await PeternakService.getListPeternak(kelompokId);
+          if (peternakResult['success'] && peternakResult['data'] != null) {
+            final peternakList = peternakResult['data'] as List;
+            if (peternakList.isNotEmpty) {
+              _kelompokName =
+                  peternakList[0]['kelompok_name'] ?? 'Belum terdaftar';
+            }
           }
         }
+
+        if (mounted) {
+          setState(() {
+            if (laporanResult['success'] && laporanResult['data'] != null) {
+              final data = laporanResult['data'];
+              if (data is List && data.isNotEmpty) {
+                _laporan = data[0];
+                if (_kelompokName.isEmpty) {
+                  try {
+                    _kelompokName = _laporan?.kelompokName ?? 'Belum terdaftar';
+                  } catch (e) {
+                    _kelompokName = 'Belum terdaftar';
+                    print('Error getting kelompokName: $e');
+                  }
+                }
+              }
+            }
+            if (penjualanResult['success']) {
+              _penjualanList = penjualanResult['data'] ?? [];
+            }
+            if (ternakResult['success']) {
+              _ternakList = ternakResult['data'] ?? [];
+            }
+            if (monitoringResult['success']) {
+              _monitoringList = monitoringResult['data'] ?? [];
+            }
+          });
+        }
+      } else {
+        _userName = 'Pengunjung';
+        _kelompokName = '';
+        _laporan = null;
+        _penjualanList = [];
+        _ternakList = [];
+        _monitoringList = [];
       }
 
       if (mounted) {
         setState(() {
-          if (laporanResult['success'] && laporanResult['data'] != null) {
-            final data = laporanResult['data'];
-            if (data is List && data.isNotEmpty) {
-              _laporan = data[0];
-              if (_kelompokName.isEmpty) {
-                try {
-                  _kelompokName = _laporan?.kelompokName ?? 'Belum terdaftar';
-                } catch (e) {
-                  _kelompokName = 'Belum terdaftar';
-                  print('Error getting kelompokName: $e');
-                }
-              }
-            }
-          }
-          if (penjualanResult['success']) {
-            _penjualanList = penjualanResult['data'] ?? [];
-          }
-          if (ternakResult['success']) {
-            _ternakList = ternakResult['data'] ?? [];
-          }
-          if (monitoringResult['success']) {
-            _monitoringList = monitoringResult['data'] ?? [];
-          }
           _isLoading = false;
         });
       }
@@ -114,6 +139,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   }
 
   Future<void> _handleLogout() async {
+    final appState = Provider.of<AppState>(context, listen: false);
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -135,12 +162,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await AuthService.logout();
+              
+              appState.logout(); 
+
               if (!mounted) return;
+              
+              Navigator.pop(context); 
+
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const LoginScreen(),
+                  builder: (context) => const UserDashboardScreen(),
                 ),
                 (route) => false,
               );
@@ -155,57 +187,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildModernAppBar(),
-            Expanded(
-              child: _isLoading
-                  ? const Center(
-                      child: SpinKitThreeBounce(
-                        color: AppColors.primary,
-                        size: 40,
-                      ),
-                    )
-                  : IndexedStack(
-                      index: _selectedIndex,
-                      children: [
-                        _buildDashboardTab(),
-                        _buildPenjualanTab(),
-                        _buildMonitoringTab(),
-                        _buildTernakTab(),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: _buildBottomNavBar(),
-      floatingActionButton: _selectedIndex == 3
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                final result = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const TambahTernakScreen(),
-                  ),
-                );
-                if (result == true) {
-                  _loadData();
-                }
-              },
-              backgroundColor: AppColors.primary,
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah Ternak'),
-            )
-          : null,
     );
   }
 
@@ -234,8 +215,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   gradient: AppColors.cardGradient2,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(
-                  Icons.person,
+                child: Icon(
+                  _isLoggedIn ? Icons.person : Icons.remove_red_eye_outlined,
                   color: AppColors.white,
                   size: 32,
                 ),
@@ -245,9 +226,9 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Selamat Datang',
-                      style: TextStyle(
+                    Text(
+                      _isLoggedIn ? 'Selamat Datang' : 'Mode Pengunjung',
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.grey,
                       ),
@@ -276,19 +257,38 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
-                onPressed: _handleLogout,
-                icon: const Icon(
-                  Icons.logout_rounded,
-                  color: AppColors.error,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.error.withOpacity(0.1),
-                ),
-              ),
+              _isLoggedIn
+                  ? IconButton(
+                      onPressed: _handleLogout,
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        color: AppColors.error,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.error.withOpacity(0.1),
+                      ),
+                    )
+                  : IconButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginScreen(),
+                          ),
+                        ).then((_) => _loadData());
+                      },
+                      icon: const Icon(
+                        Icons.login_rounded,
+                        color: AppColors.success,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.success.withOpacity(0.1),
+                      ),
+                      tooltip: 'Login',
+                    ),
             ],
           ),
-          if (_kelompokName.isNotEmpty) ...[
+          if (_isLoggedIn && _kelompokName.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -325,97 +325,15 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  Widget _buildBottomNavBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.grey.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(
-                icon: Icons.dashboard_rounded,
-                label: 'Dashboard',
-                index: 0,
-              ),
-              _buildNavItem(
-                icon: Icons.sell_rounded,
-                label: 'Penjualan',
-                index: 1,
-              ),
-              _buildNavItem(
-                icon: Icons.monitor_heart_rounded,
-                label: 'Monitoring',
-                index: 2,
-              ),
-              _buildNavItem(
-                icon: Icons.pets_rounded,
-                label: 'Ternak',
-                index: 3,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required IconData icon,
-    required String label,
-    required int index,
-  }) {
-    final isSelected = _selectedIndex == index;
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withOpacity(0.1)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primary : AppColors.grey,
-              size: 26,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? AppColors.primary : AppColors.grey,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildDashboardTab() {
+    if (!_isLoggedIn) {
+      return _buildEmptyState(
+        icon: Icons.lock_outline,
+        title: 'Akses Dibatasi',
+        subtitle: 'Silakan login untuk melihat ringkasan data peternakan Anda.',
+      );
+    }
     return RefreshIndicator(
       onRefresh: _loadData,
       color: AppColors.primary,
@@ -531,6 +449,268 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 title: 'Data Laporan Kosong',
                 subtitle: 'Belum ada data statistik peternakan',
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPenjualanTab() {
+    return Consumer<AppState>(
+      builder: (context, appState, child) {
+        return MarketplacePage(isLoggedIn: appState.isLoggedIn);
+      },
+    );
+  }
+
+  Widget _buildMonitoringTab() {
+    if (!_isLoggedIn) {
+      return _buildEmptyState(
+        icon: Icons.lock_outline,
+        title: 'Akses Dibatasi',
+        subtitle: 'Silakan login untuk melihat data monitoring ternak.',
+      );
+    }
+    if (_monitoringList.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.monitor_heart_outlined,
+        title: 'Belum Ada Data Monitoring',
+        subtitle: 'Data monitoring ternak akan muncul di sini',
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      color: AppColors.primary,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: _monitoringList.length,
+        itemBuilder: (context, index) {
+          return MonitoringCard(
+            monitoring: _monitoringList[index],
+            onStatusUpdated: _loadData,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTernakTab() {
+    if (!_isLoggedIn) {
+      return _buildEmptyState(
+        icon: Icons.lock_outline,
+        title: 'Akses Dibatasi',
+        subtitle: 'Silakan login untuk melihat dan mengelola data ternak Anda.',
+      );
+    }
+    if (_ternakList.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.pets_outlined,
+        title: 'Belum Ada Ternak',
+        subtitle: 'Data ternak Anda akan muncul di sini',
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      color: AppColors.primary,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: _ternakList.length,
+        itemBuilder: (context, index) {
+          return TernakCard(ternak: _ternakList[index]);
+        },
+      ),
+    );
+  }
+
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildModernAppBar(),
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: SpinKitThreeBounce(
+                        color: AppColors.primary,
+                        size: 40,
+                      ),
+                    )
+                  : IndexedStack(
+                      index: _selectedIndex,
+                      children: [
+                        _buildDashboardTab(),
+                        _buildPenjualanTab(),
+                        _buildMonitoringTab(),
+                        _buildTernakTab(),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavBar(),
+      floatingActionButton: _selectedIndex == 3 && _isLoggedIn
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TambahTernakScreen(),
+                  ),
+                );
+                if (result == true) {
+                  _loadData();
+                }
+              },
+              backgroundColor: AppColors.primary,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Ternak'),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildBottomNavBar() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.grey.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(
+                icon: Icons.dashboard_rounded,
+                label: 'Dashboard',
+                index: 0,
+              ),
+              _buildNavItem(
+                icon: Icons.sell_rounded,
+                label: 'Penjualan',
+                index: 1,
+              ),
+              _buildNavItem(
+                icon: Icons.monitor_heart_rounded,
+                label: 'Monitoring',
+                index: 2,
+              ),
+              _buildNavItem(
+                icon: Icons.pets_rounded,
+                label: 'Ternak',
+                index: 3,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required IconData icon,
+    required String label,
+    required int index,
+  }) {
+    final isSelected = _selectedIndex == index;
+
+    return InkWell(
+      onTap: () {
+        if (!_isLoggedIn && index != 1) {
+          showLoginRequiredDialog(context);
+        } else {
+          setState(() {
+            _selectedIndex = index;
+          });
+        }
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primary.withOpacity(0.1)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? AppColors.primary : AppColors.grey,
+              size: 26,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? AppColors.primary : AppColors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.lightGrey,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 64,
+                color: AppColors.grey,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.grey,
+              ),
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -680,212 +860,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  Widget _buildPenjualanTab() {
-    if (_penjualanList.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.shopping_cart_outlined,
-        title: 'Belum Ada Penjualan',
-        subtitle: 'Data penjualan akan muncul di sini',
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: AppColors.primary,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: _penjualanList.length,
-        itemBuilder: (context, index) {
-          return _buildPenjualanCard(_penjualanList[index]);
-        },
-      ),
-    );
-  }
-
-  Widget _buildPenjualanCard(PenjualanModel penjualan) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.grey.withOpacity(0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: AppColors.cardGradient2,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.sell,
-                  color: AppColors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      penjualan.jenis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'ID: ${penjualan.ternakId}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (penjualan.hargaJual > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Rp ${_formatNumber(penjualan.hargaJual)}',
-                    style: const TextStyle(
-                      color: AppColors.success,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _buildInfoChip(Icons.transgender, penjualan.jk),
-              const SizedBox(width: 8),
-              _buildInfoChip(Icons.cake, '${penjualan.umur} thn'),
-              const SizedBox(width: 8),
-              _buildInfoChip(Icons.monitor_weight, '${penjualan.berat} kg'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMonitoringTab() {
-    if (_monitoringList.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.monitor_heart_outlined,
-        title: 'Belum Ada Data Monitoring',
-        subtitle: 'Data monitoring ternak akan muncul di sini',
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: AppColors.primary,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: _monitoringList.length,
-        itemBuilder: (context, index) {
-          return MonitoringCard(
-            monitoring: _monitoringList[index],
-            onStatusUpdated: _loadData,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTernakTab() {
-    if (_ternakList.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.pets_outlined,
-        title: 'Belum Ada Ternak',
-        subtitle: 'Data ternak Anda akan muncul di sini',
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: AppColors.primary,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: _ternakList.length,
-        itemBuilder: (context, index) {
-          return TernakCard(ternak: _ternakList[index]);
-        },
-      ),
-    );
-  }
-
-  Widget _buildEmptyState({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.lightGrey,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 64,
-                color: AppColors.grey,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.black,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.grey,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildInfoChip(IconData icon, String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -913,8 +887,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
 
   String _formatNumber(int number) {
     return number.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 }

@@ -45,3 +45,7 @@ app.*.map.json
 /android/app/release
 
 .vscode/templates
+
+# Keystore files
+/android/app/key.properties
+/android/app/ternaku-upload-key.jks

@@ -13,7 +13,8 @@ import 'data_ternak_screen.dart';
 import 'penjualan_screen.dart';
 import 'tambah_anggota_screen.dart';
 import 'daftar_anggota_screen.dart';
-import 'tambah_ternak_screen.dart'; 
+import 'tambah_ternak_screen.dart';
+import 'marketplace.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({Key? key}) : super(key: key);
@@ -27,6 +28,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedIndex = 0;
   String _userName = '';
   bool _isLoading = true;
+  final bool isLoggedIn = true;
 
   LaporanModel? _laporan;
 
@@ -130,9 +132,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const PenjualanScreen(),
+        builder: (context) => MarketplacePage(isLoggedIn: isLoggedIn,),
+        // builder: (context) => const PenjualanScreen(),
       ),
-    );
+    ); 
   }
 
   void _navigateToTambahAnggota() async {
@@ -321,13 +324,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     },
                     leading: const Icon(
                       Icons.person_add,
-                      color: AppColors.grey, 
+                      color: AppColors.grey,
                     ),
                     title: const Text(
                       'Tambah Anggota',
                       style: TextStyle(
                         color: AppColors.black,
-                        fontWeight: FontWeight.w500, 
+                        fontWeight: FontWeight.w500,
                         fontSize: 14,
                       ),
                     ),
@@ -416,7 +419,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       _navigateToDataTernak();
                     },
                     leading: const Icon(
-                      Icons.format_list_bulleted, 
+                      Icons.format_list_bulleted,
                       color: AppColors.grey,
                     ),
                     title: const Text(
@@ -476,15 +479,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
+                      // Menutup Drawer/Modal/Pop-up (jika ada)
                       Navigator.pop(context);
+                      // Memanggil fungsi navigasi khusus untuk Marketplace
                       _navigateToPenjualan();
                     },
                     leading: const Icon(
-                      Icons.sell,
+                      // Menggunakan ikon keranjang belanja (shopping_cart)
+                      Icons.shopping_cart,
                       color: AppColors.grey,
                     ),
                     title: const Text(
-                      'Penjualan',
+                      // Mengubah teks menjadi 'Marketplace'
+                      'Marketplace',
                       style: TextStyle(
                         color: AppColors.black,
                         fontWeight: FontWeight.w500,

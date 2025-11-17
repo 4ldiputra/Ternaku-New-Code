@@ -1,4 +1,4 @@
-package com.example.ternaku_app
+package com.ternaku.id
 
 import io.flutter.embedding.android.FlutterActivity
 

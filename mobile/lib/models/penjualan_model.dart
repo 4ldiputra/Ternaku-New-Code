@@ -6,6 +6,7 @@ class PenjualanModel {
   final int umur;
   final int berat;
   final int hargaJual;
+  final String? imageUrl;
 
   PenjualanModel({
     required this.ternakId,
@@ -15,6 +16,7 @@ class PenjualanModel {
     required this.umur,
     required this.berat,
     required this.hargaJual,
+    this.imageUrl,
   });
 
   factory PenjualanModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,7 @@ class PenjualanModel {
       umur: json['umur'] ?? 0,
       berat: json['berat'] ?? 0,
       hargaJual: json['harga_jual'] ?? 0,
+      imageUrl: json['image_url'],
     );
   }
 
@@ -38,6 +41,7 @@ class PenjualanModel {
       'umur': umur,
       'berat': berat,
       'harga_jual': hargaJual,
+      'image_url': imageUrl,
     };
   }
 }

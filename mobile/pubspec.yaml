@@ -1,8 +1,8 @@
 name: ternaku_app
 description: "Aplikasi Manajemen Ternak Modern - TernaKU"
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  
   # Core dependencies
   cupertino_icons: ^1.0.8
   
@@ -25,29 +25,27 @@ dependencies:
   
   # Utilities
   intl: ^0.18.1
-
-  fl_chart: ^0.68.0  # atau versi terbaru
+  fl_chart: ^0.68.0
+  provider: ^6.1.1
 
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: "^0.13.1" 
+
 
 flutter:
   uses-material-design: true
 
-  # Uncomment jika ingin menambahkan assets
-  # assets:
-  #   - assets/images/
-  #   - assets/icons/
+  assets:
+    - assets/images/
+    # - assets/icons/
+    
+
+flutter_launcher_icons:
+  image_path: "assets/images/ternaku_logo.png"
+  android: true
+  ios: true
   
-  # Uncomment jika ingin menambahkan custom fonts
-  # fonts:
-  #   - family: Poppins
-  #     fonts:
-  #       - asset: fonts/Poppins-Regular.ttf
-  #       - asset: fonts/Poppins-Bold.ttf
-  #         weight: 700
-  #       - asset: fonts/Poppins-SemiBold.ttf
-  #         weight: 600
