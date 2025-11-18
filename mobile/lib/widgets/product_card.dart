@@ -11,15 +11,12 @@ class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product});
 
   String _getProductName() {
-    return '${product.jenis} (${product.ternakId.toString().padLeft(4, '0')})';
+    return '${product.jenis}';
   }
 
-  int _getProductId() {
-    return product.ternakId;
-  }
 
   Widget _buildPlaceholderImage() {
-    return Container(
+      return Container(
       color: Colors.grey[200],
       child: Center(
         child: Icon(

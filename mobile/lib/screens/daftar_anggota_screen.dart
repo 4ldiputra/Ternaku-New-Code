@@ -104,10 +104,7 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
   Widget _buildAnggotaCard(dynamic anggota) {
     final peternakName = anggota['peternak_name'] ?? 'N/A';
     final kelompokName = anggota['kelompok_name'] ?? 'N/A';
-    final alamat = anggota['alamat'] ?? '-';
     final phone = anggota['phone1'] ?? anggota['phone2'] ?? '-';
-    final email = anggota['email'] ?? '-';
-    final username = anggota['username'] ?? '-';
     final status = anggota['status'] ?? 'ACTIVE';
     final gender = anggota['gender'] ?? 'L';
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:ternaku_app/screens/sell_list.dart';
 import '../providers/app_state.dart';
+import '../config/app_colors.dart';
 import '../widgets/product_card.dart';
 import '../utils/dialog.dart';
 
@@ -183,8 +184,9 @@ class _MarketplacePageState extends State<MarketplacePage> {
             _isViewingBookmarks ? appState.bookmarks : appState.products;
 
         if (displayList.isEmpty) {
-          final String title =
-              _isViewingBookmarks ? 'Daftar Bookmark Kosong' : 'Marketplace Kosong';
+          final String title = _isViewingBookmarks
+              ? 'Daftar Bookmark Kosong'
+              : 'Marketplace Kosong';
           final String subtitle = _isViewingBookmarks
               ? 'Tambahkan produk yang Anda sukai ke daftar ini.'
               : 'Belum ada produk ternak yang tersedia untuk dijual.';
@@ -196,7 +198,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                 child: Column(
                   children: [
                     Container(
-                      color: const Color(0xFFF0F0F0),
+                      color: AppColors.primary,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16.0, vertical: 8.0),
                       child: MarketplaceHeader(
@@ -247,7 +249,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
               child: Column(
                 children: [
                   Container(
-                    color: const Color(0xFFF0F0F0),
+                    color: AppColors.primary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16.0,
                       vertical: 8.0,
@@ -292,8 +294,25 @@ class _MarketplacePageState extends State<MarketplacePage> {
                 mainAxisSpacing: 12.0,
                 childAspectRatio: 0.8,
               ),
-              itemCount: displayList.length,
+              itemCount: displayList.length + 1,
               itemBuilder: (context, index) {
+                if (index == displayList.length) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Text(
+                        "Sudah menampilkan semua produk",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
                 final product = displayList[index];
                 return ProductCard(product: product);
               },

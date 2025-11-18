@@ -1,5 +1,3 @@
-// lib/screens/detail_perkembangan_screen.dart
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -146,22 +144,6 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
     }
   }
 
-  String _calculateAgeFromDateString(String dateString) {
-    if (dateString.isEmpty || dateString == '-') return '-';
-
-    try {
-      final now = DateTime.now();
-      final date = DateTime.parse(dateString);
-      final age = now.year - date.year;
-      if (now.month < date.month ||
-          (now.month == date.month && now.day < date.day)) {
-        return '${age - 1}th';
-      }
-      return '${age}th';
-    } catch (e) {
-      return '-';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -655,27 +637,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
     );
   }
 
-  // Helper function to get nice interval for axis
-  double _getNiceInterval(double range) {
-    if (range <= 0) return 10;
-
-    double rawInterval = range / 5; // Target ~5 labels
-    double magnitude = pow(10, (log(rawInterval) / ln10).floor()).toDouble();
-    double normalized = rawInterval / magnitude;
-
-    double niceNormalized;
-    if (normalized < 1.5) {
-      niceNormalized = 1;
-    } else if (normalized < 3) {
-      niceNormalized = 2;
-    } else if (normalized < 7) {
-      niceNormalized = 5;
-    } else {
-      niceNormalized = 10;
-    }
-
-    return niceNormalized * magnitude;
-  }
+  
 
   Widget _buildStatCard(
       String label, String value, IconData icon, Color color) {

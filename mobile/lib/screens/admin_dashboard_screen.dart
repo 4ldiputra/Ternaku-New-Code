@@ -1,4 +1,3 @@
-// lib/screens/admin_dashboard_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../config/app_colors.dart';
@@ -10,11 +9,11 @@ import '../widgets/info_card.dart';
 import 'login_screen.dart';
 import 'monitoring_screen.dart';
 import 'data_ternak_screen.dart';
-import 'penjualan_screen.dart';
 import 'tambah_anggota_screen.dart';
 import 'daftar_anggota_screen.dart';
 import 'tambah_ternak_screen.dart';
 import 'marketplace.dart';
+import 'penjualan_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({Key? key}) : super(key: key);
@@ -132,10 +131,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => MarketplacePage(isLoggedIn: isLoggedIn,),
-        // builder: (context) => const PenjualanScreen(),
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text('Marketplace'),
+            leading: BackButton(),
+            scrolledUnderElevation: 0,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+          ),
+          body: MarketplacePage(isLoggedIn: isLoggedIn),
+        ),
       ),
-    ); 
+    );
   }
 
   void _navigateToTambahAnggota() async {
