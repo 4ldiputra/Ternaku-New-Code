@@ -10,18 +10,18 @@ class MarketplaceHeader extends StatelessWidget {
   final VoidCallback onToggleBookmarkView;
   final bool isViewingBookmarks;
   final AppState appState;
+  final bool isLoggedIn;
 
   const MarketplaceHeader({
     super.key,
     required this.onToggleBookmarkView,
     required this.isViewingBookmarks,
     required this.appState,
+    required this.isLoggedIn,
   });
 
   @override
   Widget build(BuildContext context) {
-    final appState = Provider.of<AppState>(context);
-
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -33,7 +33,7 @@ class MarketplaceHeader extends StatelessWidget {
           children: [
             TextButton(
               onPressed: () {
-                if (appState.isLoggedIn) {
+                if (isLoggedIn) {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -72,6 +72,7 @@ class MarketplaceHeader extends StatelessWidget {
     );
   }
 }
+
 
 class MarketplacePage extends StatefulWidget {
   final bool isLoggedIn;
@@ -205,6 +206,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                         appState: appState,
                         onToggleBookmarkView: _toggleBookmarkView,
                         isViewingBookmarks: _isViewingBookmarks,
+                        isLoggedIn: appState.isLoggedIn, 
                       ),
                     ),
                     Padding(
@@ -258,6 +260,8 @@ class _MarketplacePageState extends State<MarketplacePage> {
                       appState: appState,
                       onToggleBookmarkView: _toggleBookmarkView,
                       isViewingBookmarks: _isViewingBookmarks,
+                      isLoggedIn: appState.isLoggedIn, 
+
                     ),
                   ),
                   Padding(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:provider/provider.dart'; 
+import 'package:provider/provider.dart';
 import '../config/app_colors.dart';
 import '../services/session_service.dart';
 import '../services/data_service.dart';
@@ -17,6 +17,7 @@ import 'tambah_ternak_screen.dart';
 import 'marketplace.dart';
 import '../utils/dialog.dart';
 import '../providers/app_state.dart';
+import '../screens/detail_ternak.dart';
 
 class UserDashboardScreen extends StatefulWidget {
   const UserDashboardScreen({Key? key}) : super(key: key);
@@ -26,7 +27,7 @@ class UserDashboardScreen extends StatefulWidget {
 }
 
 class _UserDashboardScreenState extends State<UserDashboardScreen> {
-  int _selectedIndex = 1; 
+  int _selectedIndex = 1;
   String _userName = '';
   String _userEmail = '';
   String _kelompokName = '';
@@ -47,23 +48,37 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     _loadData();
   }
 
+  // Lokasi: di dalam class _UserDashboardScreenState
+  void _navigateToTernakDetail(TernakModel ternak) {
+    // Asumsikan TernakDetailScreen sudah diimport
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TernakDetailScreen(ternak: ternak),
+      ),
+    ).then((_) {
+      // Muat ulang data setelah kembali dari halaman detail (opsional)
+      _loadData();
+    });
+  }
+
   Future<void> _loadData() async {
     final appState = Provider.of<AppState>(context, listen: false);
-    
+
     setState(() {
       _isLoading = true;
     });
 
     try {
       _isLoggedIn = await SessionService.isLoggedIn();
-      
+
       if (_isLoggedIn) {
         _userName = await SessionService.getUserName();
         _userEmail = await SessionService.getUserEmail();
         int userId = await SessionService.getUserId();
         int kelompokId = await SessionService.getKelompokId();
-        
-        await appState.loadMarketplaceData(); 
+
+        await appState.loadMarketplaceData();
 
         final laporanResult = await DataService.getLaporanData(userId);
         final penjualanResult = await DataService.getPenjualanData(userId);
@@ -162,12 +177,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              
-              appState.logout(); 
+              appState.logout();
 
               if (!mounted) return;
-              
-              Navigator.pop(context); 
+
+              Navigator.pop(context);
 
               Navigator.pushAndRemoveUntil(
                 context,
@@ -324,7 +338,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       ),
     );
   }
-
 
   Widget _buildDashboardTab() {
     if (!_isLoggedIn) {
@@ -495,6 +508,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
+  // Lokasi: _UserDashboardScreenState
+
   Widget _buildTernakTab() {
     if (!_isLoggedIn) {
       return _buildEmptyState(
@@ -518,13 +533,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
         padding: const EdgeInsets.all(20),
         itemCount: _ternakList.length,
         itemBuilder: (context, index) {
-          return TernakCard(ternak: _ternakList[index]);
+          final ternakItem = _ternakList[index];
+          return GestureDetector(
+            onTap: () => _navigateToTernakDetail(
+                ternakItem), // Panggil navigasi di luar Card
+            child: TernakCard(ternak: ternakItem), // Card tidak butuh onTap
+          );
         },
       ),
     );
   }
 
-  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -887,8 +906,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
 
   String _formatNumber(int number) {
     return number.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
-    );
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
   }
 }

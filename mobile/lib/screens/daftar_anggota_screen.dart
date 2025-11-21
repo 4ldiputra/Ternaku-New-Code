@@ -14,7 +14,7 @@ class DaftarAnggotaScreen extends StatefulWidget {
 class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
   List<dynamic> _anggotaList = [];
   bool _isLoading = true;
-  int _kelompokId = 0;
+  int _userId = 0;
 
   @override
   void initState() {
@@ -26,10 +26,11 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
     setState(() => _isLoading = true);
 
     try {
-      _kelompokId = await SessionService.getKelompokId();
+      _userId = await SessionService.getUserId();
 
       // Fetch list peternak
-      final response = await PeternakService.getListPeternak(_kelompokId);
+      print('Kelompok ID: $_userId');
+      final response = await PeternakService.getListPeternak(_userId);
 
       if (mounted) {
         setState(() {

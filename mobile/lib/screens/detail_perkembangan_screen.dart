@@ -31,7 +31,6 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    // Add listener to rebuild UI when tab changes
     _tabController.addListener(() {
       setState(() {});
     });
@@ -51,35 +50,23 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
     });
 
     try {
-      // ✅ Use ternakId (not peternakId!)
-      print(
-          '🔄 Loading detail perkembangan for TernakID: ${widget.monitoring.ternakId}');
-
       final result =
           await TernakService.getDetailPerkembangan(widget.monitoring.ternakId);
-
-      print('📥 Result received - Success: ${result['success']}');
-      print('📊 Data: ${result['data']}');
 
       if (mounted) {
         setState(() {
           _isLoading = false;
           if (result['success']) {
             _detailData = result['data'] ?? [];
-
-            print('✅ Detail data loaded: ${_detailData.length} records');
-
             if (_detailData.isEmpty) {
               _errorMessage = 'Belum ada data perkembangan untuk ternak ini';
-              print('⚠️ Data is empty');
             }
           } else {
             _errorMessage = result['message'] ?? 'Gagal memuat data';
-            print('❌ Load failed: $_errorMessage');
           }
         });
       }
-    } on FormatException catch (e) {
+    } on FormatException catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -87,19 +74,16 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
               'Response API tidak valid. Mohon hubungi administrator.';
         });
       }
-      print('❌ Format Error: $e');
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isLoading = false;
           _errorMessage = 'Gagal memuat data. Coba lagi.';
         });
       }
-      print('❌ General Error: $e');
     }
   }
 
-  // Hitung umur dari tanggal lahir ke tanggal monitoring
   String _calculateAgeFromBirthDate(
       String birthDateStr, String monitoringDateStr) {
     if (birthDateStr.isEmpty ||
@@ -113,12 +97,10 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       final birthDate = DateTime.parse(birthDateStr);
       final monitoringDate = DateTime.parse(monitoringDateStr);
 
-      // Hitung selisih
       int years = monitoringDate.year - birthDate.year;
       int months = monitoringDate.month - birthDate.month;
       int days = monitoringDate.day - birthDate.day;
 
-      // Adjust jika hari negatif
       if (days < 0) {
         months--;
         final previousMonth =
@@ -126,24 +108,21 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
         days += previousMonth.day;
       }
 
-      // Adjust jika bulan negatif
       if (months < 0) {
         years--;
         months += 12;
       }
 
-      // Format output
       List<String> parts = [];
       if (years > 0) parts.add('${years}th');
       if (months > 0) parts.add('${months}bln');
       if (days > 0 || parts.isEmpty) parts.add('${days}hr');
 
       return parts.join(', ');
-    } catch (e) {
+    } catch (_) {
       return '-';
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -410,9 +389,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
 
   Widget _buildGraphView() {
     final sortedData = List<dynamic>.from(_detailData);
-
-    // Format standar: X=index (#), Y=berat (kg)
     List<FlSpot> beratSpots = [];
+
     for (int i = 0; i < sortedData.length; i++) {
       final berat =
           double.tryParse(sortedData[i]['berat']?.toString() ?? '0') ?? 0;
@@ -423,9 +401,25 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       return const Center(child: Text('Tidak ada data'));
     }
 
-    double minY = beratSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
-    double maxY = beratSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+    double minY =
+        beratSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
+    double maxY =
+        beratSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
     double padding = (maxY - minY) * 0.15;
+
+    double yDifference = maxY - minY;
+    double safeHorizontalInterval =
+        yDifference == 0.0 ? 1.0 : yDifference / 5;
+
+    if (beratSpots.length <= 1) {
+      safeHorizontalInterval = 1.0;
+    }
+    if (beratSpots.length == 1) {
+      padding = maxY * 0.15;
+      minY = maxY - padding;
+      maxY = maxY + padding;
+      safeHorizontalInterval = maxY / 5;
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -536,6 +530,12 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                       showTitles: true,
                       reservedSize: 50,
                       getTitlesWidget: (value, meta) {
+                        if (beratSpots.length == 1 &&
+                            value != minY &&
+                            value != maxY &&
+                            value != beratSpots.first.y) {
+                          return const SizedBox();
+                        }
                         return Text(
                           '${value.toStringAsFixed(0)}kg',
                           style: TextStyle(
@@ -581,7 +581,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: true,
-                  horizontalInterval: (maxY - minY) / 5,
+                  horizontalInterval: safeHorizontalInterval,
                   verticalInterval: sortedData.length > 10 ? 2 : 1,
                   getDrawingHorizontalLine: (value) {
                     return FlLine(
@@ -636,8 +636,6 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       ),
     );
   }
-
-  
 
   Widget _buildStatCard(
       String label, String value, IconData icon, Color color) {
@@ -694,13 +692,14 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
     );
   }
 
-  Widget _buildPerkembanganItem(Map<String, dynamic> detail, int index) {
+  Widget _buildPerkembanganItem(
+      Map<String, dynamic> detail, int index) {
     final perkembangan = detail['perkembangan']?.toString() ?? '-';
-    // Gunakan monitoring_date jika tanggal tidak ada
     final tanggal =
-        detail['tanggal']?.toString() ?? detail['monitoring_date']?.toString() ?? '-';
+        detail['tanggal']?.toString() ??
+            detail['monitoring_date']?.toString() ??
+            '-';
     final berat = detail['berat']?.toString() ?? '-';
-    // Handle kondisi yang kosong
     final kondisiRaw = detail['kondisi']?.toString() ?? '';
     final kondisi = kondisiRaw.trim().isEmpty ? 'Tidak ada data' : kondisiRaw;
     final tglLahir = detail['tgl_lahir']?.toString() ?? '';
@@ -772,8 +771,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.monitor_weight, 'Berat', '$berat kg'),
           const SizedBox(height: 8),
-          _buildDetailItemRow(
-              Icons.cake, 'Umur', _calculateAgeFromBirthDate(tglLahir, tanggal)),
+          _buildDetailItemRow(Icons.cake, 'Umur',
+              _calculateAgeFromBirthDate(tglLahir, tanggal)),
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.health_and_safety, 'Kondisi', kondisi),
         ],
@@ -786,7 +785,6 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
 
     try {
       final date = DateTime.parse(dateStr);
-      // Format: 31 Okt 2025, 16:01
       final months = [
         '',
         'Jan',
@@ -803,7 +801,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
         'Des'
       ];
       return '${date.day} ${months[date.month]} ${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    } catch (e) {
+    } catch (_) {
       return dateStr;
     }
   }

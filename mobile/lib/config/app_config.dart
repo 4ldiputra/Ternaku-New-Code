@@ -1,6 +1,7 @@
 class AppConfig {
   // Base URL API
   static const String baseUrl = 'https://ternaku.id/api';
+  static const String secondUrl = 'https://ternaku.id/';
   
   // Endpoint Authentication
   static const String loginEndpoint = '/login';
@@ -10,6 +11,11 @@ class AppConfig {
   static const String laporanEndpoint = '/viewlaporan/peternak';
   static const String penjualanEndpoint = '/viewpenjualan/peternak';
   static const String ternakEndpoint = '/viewternak/peternak';
+  static const String peternakEndpoint = '/viewpeternak/kelompok';
+
+  static const String marketplaceEndpoint = '/detailsupermarket/5';
+
+  static const String perkembanganDetailEndpoint = '/perkembangan-detail';
   
   // Shared Preferences Keys
   static const String keyIsLoggedIn = 'is_logged_in';

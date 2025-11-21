@@ -4,13 +4,14 @@ import '../../config/app_config.dart'; // Sesuaikan path
 
 class PeternakService {
   // Get List Peternak by Kelompok
-  static Future<Map<String, dynamic>> getListPeternak(int kelompokId) async {
+  static Future<Map<String, dynamic>> getListPeternak(int userId) async {
     try {
       final response = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/viewpeternak/kelompok/$kelompokId'),
+        Uri.parse('${AppConfig.baseUrl}/viewpeternak/kelompok/$userId'),
         headers: {'Content-Type': 'application/json'},
       ).timeout(AppConfig.timeoutDuration);
 
+      print('➡️ Memuat daftar anggota dari URL: $response');
       print('List Peternak Response: ${response.body}');
       final data = jsonDecode(response.body);
 
@@ -69,11 +70,13 @@ class PeternakService {
 
       print('Add Peternak Request Body: $body');
 
-      final response = await http.post(
-        Uri.parse('${AppConfig.baseUrl}/addpeternak'),
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: body,
-      ).timeout(AppConfig.timeoutDuration);
+      final response = await http
+          .post(
+            Uri.parse('${AppConfig.baseUrl}/addpeternak'),
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: body,
+          )
+          .timeout(AppConfig.timeoutDuration);
 
       print('Add Peternak Response: ${response.body}');
       final data = jsonDecode(response.body);
@@ -91,6 +94,58 @@ class PeternakService {
       };
     } catch (e) {
       print('Add Peternak Error: $e');
+      return {
+        'success': false,
+        'message': 'Error: $e',
+        'data': null,
+      };
+    }
+  }
+
+  // delete
+  static Future<Map<String, dynamic>> deletePeternak({
+    required int peternakId,
+  }) async {
+    try {
+      final response = await http.post(
+        // Asumsi endpoint untuk penghapusan adalah /deletepeternak
+        Uri.parse('${AppConfig.baseUrl}/deletepeternak'),
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: {
+          'peternakid':
+              peternakId.toString(), // Kirim ID Peternak yang akan dihapus
+        },
+      ).timeout(AppConfig.timeoutDuration);
+
+      print('Delete Peternak Request ID: $peternakId');
+      print('Delete Peternak Response: ${response.body}');
+
+      // Periksa jika respons benar-benar kosong (kadang terjadi pada sukses)
+      if (response.body.trim().isEmpty) {
+        return {
+          'success': response.statusCode == 200,
+          'message': response.statusCode == 200
+              ? 'Peternak berhasil dihapus (respon kosong)'
+              : 'Gagal menghapus peternak (status ${response.statusCode})',
+          'data': null,
+        };
+      }
+
+      final data = jsonDecode(response.body);
+
+      final isSuccess = response.statusCode == 200 &&
+          (data['success'] == true || data['success'] == 'true');
+
+      return {
+        'success': isSuccess,
+        'message': data['message'] ??
+            (isSuccess
+                ? 'Peternak berhasil dihapus'
+                : 'Gagal menghapus peternak'),
+        'data': data['data'],
+      };
+    } catch (e) {
+      print('Delete Peternak Error: $e');
       return {
         'success': false,
         'message': 'Error: $e',

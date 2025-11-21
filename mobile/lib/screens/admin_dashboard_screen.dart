@@ -13,7 +13,6 @@ import 'tambah_anggota_screen.dart';
 import 'daftar_anggota_screen.dart';
 import 'tambah_ternak_screen.dart';
 import 'marketplace.dart';
-import 'penjualan_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({Key? key}) : super(key: key);
@@ -27,7 +26,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedIndex = 0;
   String _userName = '';
   bool _isLoading = true;
-  final bool isLoggedIn = true;
 
   LaporanModel? _laporan;
 
@@ -139,7 +137,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
           ),
-          body: MarketplacePage(isLoggedIn: isLoggedIn),
+          body: const MarketplacePage(isLoggedIn: true),
         ),
       ),
     );

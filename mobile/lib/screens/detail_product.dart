@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import '../models/penjualan_model.dart';
+// import '../models/penjualan_model.dart'; // <--- HAPUS ATAU GANTI
+import '../models/marketplace_model.dart'; // <--- GANTI ke MarketplaceModel
 import 'package:intl/intl.dart';
 import '../services/ternak_service.dart';
+import '../config/app_config.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 class DetailPage extends StatefulWidget {
-  final PenjualanModel product;
+  // Ganti tipe data product menjadi MarketplaceModel
+  final MarketplaceModel product;
   const DetailPage({super.key, required this.product});
 
   @override
@@ -20,6 +23,40 @@ class _DetailPageState extends State<DetailPage> {
   void initState() {
     super.initState();
     _loadDetailData();
+  }
+
+  // Helper untuk menghitung umur (karena field 'umur' tidak ada di MarketplaceModel)
+  String _calculateAge(String tglLahir) {
+    try {
+      if (tglLahir.isEmpty) return 'N/A';
+      final dateOfBirth = DateTime.parse(tglLahir);
+      final today = DateTime.now();
+      
+      int years = today.year - dateOfBirth.year;
+      int months = today.month - dateOfBirth.month;
+      
+      if (months < 0 || (months == 0 && today.day < dateOfBirth.day)) {
+        years--;
+        months += 12;
+      }
+      
+      if (years > 0) {
+          return '$years Tahun';
+      } else if (months > 0) {
+          return '$months Bulan';
+      } else {
+          return 'Baru Lahir';
+      }
+
+    } catch (e) {
+      return 'N/A';
+    }
+  }
+
+  // Helper untuk parsing hargaJual (String) ke int
+  int _parseHargaJual(String hargaJualStr) {
+    String cleanString = hargaJualStr.replaceAll(RegExp(r'[^\d]'), '');
+    return int.tryParse(cleanString) ?? 0;
   }
 
   Future<void> _loadDetailData() async {
@@ -107,6 +144,9 @@ class _DetailPageState extends State<DetailPage> {
       );
     }
 
+    // Mengurutkan riwayat berdasarkan tanggal (asumsi monitoring_date adalah string tanggal-waktu)
+    _detailPerkembangan.sort((a, b) => (b['monitoring_date'] ?? '').compareTo(a['monitoring_date'] ?? ''));
+    
     final recentHistory = _detailPerkembangan.take(3).toList();
 
     return Column(
@@ -116,13 +156,14 @@ class _DetailPageState extends State<DetailPage> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         ...recentHistory.map((detail) {
-          final tanggal = detail['tanggal'] ?? detail['monitoring_date'] ?? '-';
+          // Mengambil monitoring_date yang merupakan field di MarketplaceModel
+          final tanggal = detail['tanggal'] ?? detail['monitoring_date'] ?? '-'; 
           final berat = detail['berat'] ?? 'N/A';
           final kondisi = detail['kondisi'] ?? 'N/A';
           return Padding(
             padding: const EdgeInsets.only(bottom: 8.0),
             child: Text(
-              '• ${tanggal.toString().substring(0, 10)} | Berat: ${berat}kg | Kondisi: $kondisi',
+              '• ${tanggal.toString().substring(0, 10)} | Berat: ${berat} Kg | Kondisi: $kondisi',
               style: const TextStyle(fontSize: 14),
             ),
           );
@@ -136,9 +177,13 @@ class _DetailPageState extends State<DetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final int hargaJualInt = _parseHargaJual(widget.product.hargaJual);
+    final String age = _calculateAge(widget.product.tglLahir);
+    final imageUrl = '${AppConfig.secondUrl}${widget.product.gambar}';
+    
     final formatter = NumberFormat.currency(
       locale: 'id_ID',
-      symbol: 'RP ',
+      symbol: 'Rp ',
       decimalDigits: 0,
     );
 
@@ -158,10 +203,9 @@ class _DetailPageState extends State<DetailPage> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: (widget.product.imageUrl != null &&
-                        widget.product.imageUrl!.isNotEmpty)
+                child: (widget.product.gambar.isNotEmpty) // <--- GANTI: Pakai product.gambar
                     ? Image.network(
-                        widget.product.imageUrl!,
+                        imageUrl, // <--- GANTI: Pakai product.gambar
                         height: 250,
                         width: double.infinity,
                         fit: BoxFit.cover,
@@ -188,7 +232,7 @@ class _DetailPageState extends State<DetailPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                formatter.format(widget.product.hargaJual),
+                formatter.format(hargaJualInt), // <--- GANTI: Pakai harga yang sudah di-parse
                 style: TextStyle(
                     fontSize: 24,
                     color: Colors.orange[800],
@@ -208,7 +252,7 @@ class _DetailPageState extends State<DetailPage> {
               _buildDetailRow(
                   Icons.transgender, 'Jenis Kelamin', widget.product.jk),
               _buildDetailRow(
-                  Icons.cake, 'Umur', '${widget.product.umur} Tahun'),
+                  Icons.cake, 'Umur', age), // <--- GANTI: Pakai hasil perhitungan umur
               _buildDetailRow(
                   Icons.monitor_weight, 'Berat', '${widget.product.berat} Kg'),
               _buildDetailRow(

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/session_service.dart';
 import '../services/data_service.dart'; 
-import '../models/penjualan_model.dart';
+import '../models/marketplace_model.dart'; // <--- Menggunakan MarketplaceModel
 
 class _User {
   final int id;
@@ -16,13 +16,15 @@ class AppState extends ChangeNotifier {
   bool _isLoggedIn = false;
   _User? _currentUser;
   
-  final List<PenjualanModel> _products = [];
-  final List<PenjualanModel> _bookmarks = []; 
+  // Ubah tipe List ke MarketplaceModel
+  final List<MarketplaceModel> _products = [];
+  final List<MarketplaceModel> _bookmarks = []; 
   
   bool get isLoggedIn => _isLoggedIn;
   _User? get currentUser => _currentUser;
-  List<PenjualanModel> get products => _products; 
-  List<PenjualanModel> get bookmarks => _bookmarks;
+  // Ubah tipe List di getter
+  List<MarketplaceModel> get products => _products; 
+  List<MarketplaceModel> get bookmarks => _bookmarks;
 
   String get userName {
     return _currentUser?.username ?? 'Pengunjung';
@@ -56,21 +58,24 @@ class AppState extends ChangeNotifier {
   Future<void> loadMarketplaceData() async {
     try {
       
-      const int allPeternakId = 0; 
+      // Menggunakan DataService.getMarketplaceData() yang sudah diperbaiki
+      final marketplaceResult = await DataService.getMarketplaceData(); 
 
-      final penjualanResult = await DataService.getPenjualanData(allPeternakId);
-
-      if (penjualanResult['success'] && penjualanResult['data'] is List) {
+      if (marketplaceResult['success'] && marketplaceResult['data'] is List) {
         _products.clear();
-       
-        _products.addAll(penjualanResult['data'] as List<PenjualanModel>);
+        
+        // Casting ke List<MarketplaceModel>
+        _products.addAll(marketplaceResult['data'].cast<MarketplaceModel>());
+        
+        print('✅ Marketplace data loaded. Count: ${_products.length}');
         
       } else {
-        
+        print('❌ Failed to load marketplace data: ${marketplaceResult['message']}');
         _products.clear();
       }
       
     } catch (e) {
+      print('🚨 Exception during loading marketplace data: $e');
       _products.clear();
     }
     notifyListeners();
@@ -99,7 +104,8 @@ class AppState extends ChangeNotifier {
   }
 
   
-  void toggleBookmark(PenjualanModel product) {
+  // Ubah tipe parameter menjadi MarketplaceModel
+  void toggleBookmark(MarketplaceModel product) {
     if (!_isLoggedIn) return;
     
     if (isBookmarked(product)) {
@@ -110,7 +116,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isBookmarked(PenjualanModel product) {
+  // Ubah tipe parameter menjadi MarketplaceModel
+  bool isBookmarked(MarketplaceModel product) {
     return _bookmarks.any((item) => item.ternakId == product.ternakId);
   }
 }

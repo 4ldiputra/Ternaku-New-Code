@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../models/penjualan_model.dart';
+import '../models/marketplace_model.dart'; // <--- Menggunakan MarketplaceModel
 import '../providers/app_state.dart';
+import '../config/app_config.dart';
 import '../utils/dialog.dart';
 import '../screens/detail_product.dart';
 
 class ProductCard extends StatelessWidget {
-  final PenjualanModel product;
+  // Ganti tipe data product ke MarketplaceModel
+  final MarketplaceModel product;
   const ProductCard({super.key, required this.product});
 
   String _getProductName() {
-    return '${product.jenis}';
+    return product.jenis; 
   }
 
+  // Helper untuk parsing hargaJual (String) ke int
+  int _parseHargaJual(String hargaJualStr) {
+    String cleanString = hargaJualStr.replaceAll(RegExp(r'[^\d]'), '');
+    return int.tryParse(cleanString) ?? 0;
+  }
 
   Widget _buildPlaceholderImage() {
-      return Container(
+    return Container(
       color: Colors.grey[200],
       child: Center(
         child: Icon(
@@ -31,14 +38,19 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     print('PCARD DEBUG: ID: ${product.ternakId}, Jenis: ${product.jenis}, Harga: ${product.hargaJual}');
+
+    final int hargaJualInt = _parseHargaJual(product.hargaJual);
+    final imageUrl = '${AppConfig.secondUrl}${product.gambar}';
+    print('URL Gambar yang Dibuat: $imageUrl');
+
     return Consumer<AppState>(
       builder: (context, appState, child) {
         final bool isLoggedIn = appState.isLoggedIn;
-        final bool isBookmarked = appState.isBookmarked(product);
+        final bool isBookmarked = appState.isBookmarked(product); 
 
         final formatter = NumberFormat.currency(
           locale: 'id_ID',
-          symbol: 'RP ',
+          symbol: 'Rp ',
           decimalDigits: 0,
         );
 
@@ -48,6 +60,7 @@ class ProductCard extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  // Pastikan DetailPage menerima MarketplaceModel
                   builder: (context) => DetailPage(product: product),
                 ),
               );
@@ -67,9 +80,10 @@ class ProductCard extends StatelessWidget {
                 Expanded(
                   child: Stack(
                     children: [
-                      product.imageUrl != null && product.imageUrl!.isNotEmpty
+                      // Menggunakan product.gambar
+                      product.gambar.isNotEmpty 
                           ? Image.network(
-                              product.imageUrl!,
+                              imageUrl,
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
@@ -128,7 +142,7 @@ class ProductCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       if (isLoggedIn)
                         Text(
-                          formatter.format(product.hargaJual),
+                          formatter.format(hargaJualInt),
                           style: TextStyle(
                             color: Colors.orange[800],
                             fontWeight: FontWeight.bold,
@@ -137,7 +151,7 @@ class ProductCard extends StatelessWidget {
                       else
                         Builder(
                           builder: (context) {
-                            String priceString = product.hargaJual.toString();
+                            String priceString = product.hargaJual; 
                             const int startDigits = 1;
                             const int endDigits = 3;
                             const int totalShownDigits = startDigits + endDigits;
@@ -173,7 +187,7 @@ class ProductCard extends StatelessWidget {
                             }
 
                             return Text(
-                              'RP $prefix',
+                              'Rp $prefix',
                               style: TextStyle(
                                 color: Colors.orange[800]?.withOpacity(0.6),
                                 fontWeight: FontWeight.bold,
