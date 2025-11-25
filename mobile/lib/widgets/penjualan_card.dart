@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../models/penjualan_model.dart';
+import '../screens/detail_sertifikat_screen.dart';
 
 class PenjualanCard extends StatelessWidget {
   final PenjualanModel penjualan;
@@ -33,7 +34,7 @@ class PenjualanCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: AppColors.white, // <-- Background putih seperti Data Ternak
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -43,85 +44,118 @@ class PenjualanCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            // Emoji di kiri — dalam kotak oranye kecil (diperbesar)
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.3), // <-- Oranye lembut
-                borderRadius: BorderRadius.circular(10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            // ✅ Navigate to detail sertifikat screen
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DetailSertifikatScreen(
+                  penjualan: penjualan,
+                  animalEmoji: _getAnimalEmoji(penjualan.jenis),
+                ),
               ),
-              child: Text(
-                _getAnimalEmoji(penjualan.jenis),
-                style: const TextStyle(fontSize: 32), // Diperbesar dari 24 ke 32
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Info utama
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Nama Peternak di atas (bold)
-                  Text(
-                    penjualan.peternakName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.black, // <-- Hitam agar jelas
-                    ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                // Emoji di kiri
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(height: 4),
-                  // Jenis di bawah
-                  Text(
-                    penjualan.jenis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500, // Sedikit lebih tebal
-                      color: AppColors.grey, // <-- Abudabu gelap
-                    ),
+                  child: Text(
+                    _getAnimalEmoji(penjualan.jenis),
+                    style: const TextStyle(fontSize: 32),
                   ),
-                  const SizedBox(height: 4),
-                  // Tidak ada ras di penjualan, jadi kosong atau bisa ditambahkan jika perlu
-                  const SizedBox(height: 8),
-                  Row(
+                ),
+                const SizedBox(width: 12),
+                // Info utama
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildCompactInfo(Icons.transgender, penjualan.jk),
-                      const SizedBox(width: 12),
-                      _buildCompactInfo(Icons.cake, '${penjualan.umur}th'),
-                      const SizedBox(width: 12),
-                      _buildCompactInfo(
-                          Icons.monitor_weight, '${penjualan.berat}kg'),
+                      Text(
+                        penjualan.peternakName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        penjualan.jenis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.grey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _buildCompactInfo(Icons.transgender, penjualan.jk),
+                          const SizedBox(width: 12),
+                          _buildCompactInfo(Icons.cake, '${penjualan.umur}th'),
+                          const SizedBox(width: 12),
+                          _buildCompactInfo(
+                              Icons.monitor_weight, '${penjualan.berat}kg'),
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                // Harga + Certificate Icon
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (penjualan.hargaJual > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Rp ${_formatNumber(penjualan.hargaJual)}',
+                          style: TextStyle(
+                            color: AppColors.success,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    // Certificate icon
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.workspace_premium,
+                        color: Colors.blue.shade700,
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            // Harga Jual sebagai badge
-            if (penjualan.hargaJual > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.success.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Rp ${_formatNumber(penjualan.hargaJual)}',
-                  style: TextStyle(
-                    color: AppColors.success,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -131,14 +165,14 @@ class PenjualanCard extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: AppColors.primary, size: 14), // Ikon oranye
+        Icon(icon, color: AppColors.primary, size: 14),
         const SizedBox(width: 4),
         Text(
           value,
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.black, // Teks hitam agar jelas
+            color: AppColors.black,
           ),
         ),
       ],

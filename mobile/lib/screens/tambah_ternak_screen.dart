@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../config/app_colors.dart';
 import '../services/session_service.dart';
 import '../services/ternak_service.dart';
+import '../services/peternak_service.dart'; // ✅ Add this
 import '../widgets/custom_button.dart';
 import '../widgets/custom_textfield.dart';
 
@@ -26,6 +27,12 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
 
   bool _isLoading = false;
   int _userId = 0;
+  int _kelompokId = 0;
+  String _userRole = '';
+
+  // ✅ For kelompok role: select peternak
+  List<dynamic> _peternakList = [];
+  int? _selectedPeternakId;
 
   String _selectedJenis = 'SAPI';
   String _selectedJK = 'JANTAN';
@@ -37,21 +44,49 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
   void initState() {
     super.initState();
     _loadUserData();
-    _loadKode(); // Load kode from session
   }
 
   Future<void> _loadUserData() async {
     _userId = await SessionService.getUserId();
+    _kelompokId = await SessionService.getKelompokId();
+    _userRole = await SessionService.getUserType() ?? 'peternak';
+
     print('🔍 Tambah Ternak - UserID: $_userId');
+    print('🔍 Tambah Ternak - Role: $_userRole');
+    print('🔍 Tambah Ternak - KelompokID: $_kelompokId');
+
+    // ✅ Load kode
+    await _loadKode();
+
+    // ✅ If kelompok role, load peternak list
+    if (_userRole == 'kelompok' && _kelompokId > 0) {
+      await _loadPeternakList();
+    }
   }
 
-  // Auto-load kode from session
+  // ✅ Auto-load kode from session
   Future<void> _loadKode() async {
     final kode = await SessionService.getKode();
     setState(() {
       _kodeController.text = kode;
     });
     print('🔍 Tambah Ternak - Kode: $kode');
+  }
+
+  // ✅ Load list peternak for kelompok
+  Future<void> _loadPeternakList() async {
+    try {
+      final result = await PeternakService.getListPeternak(_kelompokId);
+
+      if (result['success'] && result['data'] != null) {
+        setState(() {
+          _peternakList = result['data'];
+        });
+        print('✅ Loaded ${_peternakList.length} peternak');
+      }
+    } catch (e) {
+      print('❌ Error loading peternak list: $e');
+    }
   }
 
   @override
@@ -98,13 +133,31 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
       return;
     }
 
+    // ✅ Validate peternak selection for kelompok
+    if (_userRole == 'kelompok' && _selectedPeternakId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Pilih peternak terlebih dahulu'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
 
     try {
+      // ✅ Use peternakid if kelompok, userid if peternak
+      final userIdToSend = _userRole == 'kelompok' ? _selectedPeternakId! : _userId;
+
+      print('📤 Sending addTernak with userId: $userIdToSend (role: $_userRole)');
+
       final result = await TernakService.addTernak(
-        userId: _userId,
+        userId: userIdToSend, // ✅ Backend uses this as peternakid
         kode: _kodeController.text.trim(),
         kodeTernak: _kodeTernakController.text.trim(),
         rfid: _rfidController.text.trim(),
@@ -226,6 +279,75 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
 
                 const SizedBox(height: 24),
 
+                // ✅ Peternak Selection (Only for Kelompok Role)
+                if (_userRole == 'kelompok') ...[
+                  const Text(
+                    'Pilih Peternak',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _selectedPeternakId == null
+                            ? AppColors.error.withOpacity(0.3)
+                            : AppColors.grey.withOpacity(0.3),
+                      ),
+                    ),
+                    child: DropdownButtonFormField<int>(
+                      value: _selectedPeternakId,
+                      decoration: InputDecoration(
+                        prefixIcon: Icon(
+                          Icons.person,
+                          color: _selectedPeternakId == null
+                              ? AppColors.error
+                              : AppColors.primary,
+                        ),
+                        hintText: 'Pilih Peternak *',
+                        hintStyle: TextStyle(
+                          color: _selectedPeternakId == null
+                              ? AppColors.error
+                              : AppColors.grey,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
+                      items: _peternakList.map((peternak) {
+                        final peternakId = peternak['peternakid'] as int;
+                        final peternakName =
+                            peternak['peternak_name']?.toString() ?? 'N/A';
+                        return DropdownMenuItem<int>(
+                          value: peternakId,
+                          child: Text(peternakName),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedPeternakId = value;
+                        });
+                        print('✅ Selected Peternak ID: $value');
+                      },
+                      validator: (value) {
+                        if (_userRole == 'kelompok' && value == null) {
+                          return 'Pilih peternak terlebih dahulu';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+                ],
+
                 // Identitas Ternak
                 const Text(
                   'Identitas Ternak',
@@ -239,7 +361,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                 // Kode Field (Readonly - Auto from Session)
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.grey[200], // Grey background untuk readonly
+                    color: Colors.grey[200],
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: AppColors.grey.withOpacity(0.3),
@@ -247,7 +369,7 @@ class _TambahTernakScreenState extends State<TambahTernakScreen> {
                   ),
                   child: TextFormField(
                     controller: _kodeController,
-                    enabled: false, // Readonly
+                    enabled: false,
                     style: const TextStyle(
                       color: AppColors.black,
                       fontWeight: FontWeight.w600,

@@ -42,6 +42,7 @@ class _TawarkanBaruScreenState extends State<TawarkanBaruScreen> {
         umur: 0,
         berat: 0,
         hargaJual: _harga,
+        tglJual: DateTime.now().toIso8601String(),
         imageUrl: null,
       );
 

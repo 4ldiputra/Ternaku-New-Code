@@ -12,6 +12,7 @@ import 'data_ternak_screen.dart';
 import 'tambah_anggota_screen.dart';
 import 'daftar_anggota_screen.dart';
 import 'tambah_ternak_screen.dart';
+import 'penjualan_screen.dart';
 import 'marketplace.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -125,14 +126,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  // ✅ Navigasi ke PenjualanScreen (halaman lama)
   void _navigateToPenjualan() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const PenjualanScreen(),
+      ),
+    );
+  }
+
+  // ✅ Navigasi ke MarketplacePage (halaman baru)
+  void _navigateToMarketplace() {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => Scaffold(
           appBar: AppBar(
-            title: Text('Marketplace'),
-            leading: BackButton(),
+            title: const Text('Marketplace'),
+            leading: const BackButton(),
             scrolledUnderElevation: 0,
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
@@ -478,24 +490,52 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ),
 
-                // Penjualan (moved to bottom after Monitoring)
+                // ✅ Menu Penjualan (halaman lama)
                 Container(
                   margin:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   child: ListTile(
                     onTap: () {
-                      // Menutup Drawer/Modal/Pop-up (jika ada)
                       Navigator.pop(context);
-                      // Memanggil fungsi navigasi khusus untuk Marketplace
-                      _navigateToPenjualan();
+                      _navigateToPenjualan(); // Ke PenjualanScreen
                     },
                     leading: const Icon(
-                      // Menggunakan ikon keranjang belanja (shopping_cart)
+                      Icons.sell,
+                      color: AppColors.grey,
+                    ),
+                    title: const Text(
+                      'Penjualan',
+                      style: TextStyle(
+                        color: AppColors.black,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios,
+                      size: 16,
+                      color: AppColors.grey,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+
+                // ✅ Menu Marketplace (halaman baru)
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: ListTile(
+                    onTap: () {
+                      Navigator.pop(context);
+                      _navigateToMarketplace(); // Ke MarketplacePage
+                    },
+                    leading: const Icon(
                       Icons.shopping_cart,
                       color: AppColors.grey,
                     ),
                     title: const Text(
-                      // Mengubah teks menjadi 'Marketplace'
                       'Marketplace',
                       style: TextStyle(
                         color: AppColors.black,

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -388,9 +389,23 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   }
 
   Widget _buildGraphView() {
+    // ✅ Sort data: oldest to newest (for left-to-right reading)
     final sortedData = List<dynamic>.from(_detailData);
-    List<FlSpot> beratSpots = [];
+    sortedData.sort((a, b) {
+      final dateA = a['tanggal']?.toString() ?? a['monitoring_date']?.toString() ?? '';
+      final dateB = b['tanggal']?.toString() ?? b['monitoring_date']?.toString() ?? '';
+      
+      try {
+        final parsedA = DateTime.parse(dateA);
+        final parsedB = DateTime.parse(dateB);
+        return parsedA.compareTo(parsedB); // Ascending: oldest first
+      } catch (e) {
+        return 0;
+      }
+    });
 
+    // Format standar: X=index (#), Y=berat (kg)
+    List<FlSpot> beratSpots = [];
     for (int i = 0; i < sortedData.length; i++) {
       final berat =
           double.tryParse(sortedData[i]['berat']?.toString() ?? '0') ?? 0;
@@ -401,25 +416,9 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
       return const Center(child: Text('Tidak ada data'));
     }
 
-    double minY =
-        beratSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
-    double maxY =
-        beratSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+    double minY = beratSpots.map((e) => e.y).reduce((a, b) => a < b ? a : b);
+    double maxY = beratSpots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
     double padding = (maxY - minY) * 0.15;
-
-    double yDifference = maxY - minY;
-    double safeHorizontalInterval =
-        yDifference == 0.0 ? 1.0 : yDifference / 5;
-
-    if (beratSpots.length <= 1) {
-      safeHorizontalInterval = 1.0;
-    }
-    if (beratSpots.length == 1) {
-      padding = maxY * 0.15;
-      minY = maxY - padding;
-      maxY = maxY + padding;
-      safeHorizontalInterval = maxY / 5;
-    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -530,12 +529,6 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                       showTitles: true,
                       reservedSize: 50,
                       getTitlesWidget: (value, meta) {
-                        if (beratSpots.length == 1 &&
-                            value != minY &&
-                            value != maxY &&
-                            value != beratSpots.first.y) {
-                          return const SizedBox();
-                        }
                         return Text(
                           '${value.toStringAsFixed(0)}kg',
                           style: TextStyle(
@@ -581,7 +574,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: true,
-                  horizontalInterval: safeHorizontalInterval,
+                  horizontalInterval: (maxY - minY) / 5,
                   verticalInterval: sortedData.length > 10 ? 2 : 1,
                   getDrawingHorizontalLine: (value) {
                     return FlLine(
@@ -612,9 +605,8 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
                       return touchedSpots.map((spot) {
                         final index = spot.x.toInt();
                         final detail = sortedData[index];
-                        final tanggal = detail['tanggal']?.toString() ??
-                            detail['monitoring_date']?.toString() ??
-                            '-';
+                        final tanggal = detail['tanggal']?.toString() ?? 
+                                       detail['monitoring_date']?.toString() ?? '-';
                         final formattedDate = _formatTanggal(tanggal);
                         return LineTooltipItem(
                           '#${index + 1}\n${spot.y.toStringAsFixed(1)} kg\n$formattedDate',
@@ -682,23 +674,22 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
   }
 
   Widget _buildListView() {
+    // ✅ Data tidak perlu di-sort, tetap urutan asli
     return ListView.builder(
       padding: const EdgeInsets.all(20),
       itemCount: _detailData.length,
       itemBuilder: (context, index) {
         final detail = _detailData[index];
-        return _buildPerkembanganItem(detail, index);
+        // ✅ Balik nomor label: data terakhir (bawah) jadi #1
+        final displayNumber = _detailData.length - index;
+        return _buildPerkembanganItem(detail, displayNumber);
       },
     );
   }
 
-  Widget _buildPerkembanganItem(
-      Map<String, dynamic> detail, int index) {
+  Widget _buildPerkembanganItem(Map<String, dynamic> detail, int displayNumber) {
     final perkembangan = detail['perkembangan']?.toString() ?? '-';
-    final tanggal =
-        detail['tanggal']?.toString() ??
-            detail['monitoring_date']?.toString() ??
-            '-';
+    final tanggal = detail['tanggal']?.toString() ?? detail['monitoring_date']?.toString() ?? '-';
     final berat = detail['berat']?.toString() ?? '-';
     final kondisiRaw = detail['kondisi']?.toString() ?? '';
     final kondisi = kondisiRaw.trim().isEmpty ? 'Tidak ada data' : kondisiRaw;
@@ -755,7 +746,7 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
               ),
               const Spacer(),
               Text(
-                '#${index + 1}',
+                '#$displayNumber', // ✅ Gunakan displayNumber (label terbalik)
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -766,13 +757,15 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
           ),
           const Divider(height: 20, thickness: 1, color: AppColors.grey),
           const SizedBox(height: 8),
-          _buildDetailItemRow(
-              Icons.calendar_today, 'Tanggal', _formatTanggal(tanggal)),
+          _buildDetailItemRow(Icons.calendar_today, 'Tanggal', _formatTanggal(tanggal)),
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.monitor_weight, 'Berat', '$berat kg'),
           const SizedBox(height: 8),
-          _buildDetailItemRow(Icons.cake, 'Umur',
-              _calculateAgeFromBirthDate(tglLahir, tanggal)),
+          _buildDetailItemRow(
+              Icons.cake, 
+              'Umur', 
+              _calculateAgeFromBirthDate(tglLahir, tanggal)
+          ),
           const SizedBox(height: 8),
           _buildDetailItemRow(Icons.health_and_safety, 'Kondisi', kondisi),
         ],
@@ -782,26 +775,15 @@ class _DetailPerkembanganScreenState extends State<DetailPerkembanganScreen>
 
   String _formatTanggal(String dateStr) {
     if (dateStr == '-' || dateStr.isEmpty) return '-';
-
+    
     try {
       final date = DateTime.parse(dateStr);
       final months = [
-        '',
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agt',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des'
+        '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
       ];
       return '${date.day} ${months[date.month]} ${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    } catch (_) {
+    } catch (e) {
       return dateStr;
     }
   }

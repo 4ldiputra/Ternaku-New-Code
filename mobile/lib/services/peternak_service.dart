@@ -1,28 +1,34 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../config/app_config.dart'; // Sesuaikan path
+import '../config/app_config.dart'; // ✅ Fix: gunakan ../ bukan ../../
 
 class PeternakService {
-  // Get List Peternak by Kelompok
-  static Future<Map<String, dynamic>> getListPeternak(int userId) async {
+   // Get List Peternak by Kelompok
+  // ✅ Persis sama dengan ApiService.getListPeternak()
+  static Future<Map<String, dynamic>> getListPeternak(int kelompokId) async {
     try {
+      // ✅ Updated endpoint: /viewanggota/{kelompokid}
       final response = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/viewpeternak/kelompok/$userId'),
+        Uri.parse('${AppConfig.baseUrl}/viewanggota/$kelompokId'),
         headers: {'Content-Type': 'application/json'},
       ).timeout(AppConfig.timeoutDuration);
 
-      print('➡️ Memuat daftar anggota dari URL: $response');
-      print('List Peternak Response: ${response.body}');
+      print('📍 List Peternak URL: ${AppConfig.baseUrl}/viewanggota/$kelompokId');
+      print('📦 List Peternak Response: ${response.body}');
+
       final data = jsonDecode(response.body);
 
       final isSuccess = response.statusCode == 200 &&
           (data['success'] == true || data['success'] == 'true');
 
       if (isSuccess) {
+        final anggotaList = data['data'] ?? [];
+        print('✅ Found ${anggotaList.length} anggota in kelompok $kelompokId');
+
         return {
           'success': true,
           'message': data['message'] ?? 'Data berhasil diambil',
-          'data': data['data'], // List of peternak
+          'data': anggotaList,
         };
       }
 
@@ -32,7 +38,7 @@ class PeternakService {
         'data': [],
       };
     } catch (e) {
-      print('List Peternak Error: $e');
+      print('❌ List Peternak Error: $e');
       return {
         'success': false,
         'message': 'Error: $e',
@@ -102,18 +108,16 @@ class PeternakService {
     }
   }
 
-  // delete
+  // Delete Peternak
   static Future<Map<String, dynamic>> deletePeternak({
     required int peternakId,
   }) async {
     try {
       final response = await http.post(
-        // Asumsi endpoint untuk penghapusan adalah /deletepeternak
         Uri.parse('${AppConfig.baseUrl}/deletepeternak'),
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
         body: {
-          'peternakid':
-              peternakId.toString(), // Kirim ID Peternak yang akan dihapus
+          'peternakid': peternakId.toString(),
         },
       ).timeout(AppConfig.timeoutDuration);
 

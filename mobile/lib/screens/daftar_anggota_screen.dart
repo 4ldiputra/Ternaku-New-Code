@@ -14,7 +14,7 @@ class DaftarAnggotaScreen extends StatefulWidget {
 class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
   List<dynamic> _anggotaList = [];
   bool _isLoading = true;
-  int _userId = 0;
+  int _kelompokId = 0;
 
   @override
   void initState() {
@@ -26,16 +26,26 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
     setState(() => _isLoading = true);
 
     try {
-      _userId = await SessionService.getUserId();
+      _kelompokId = await SessionService.getKelompokId();
 
       // Fetch list peternak
-      print('Kelompok ID: $_userId');
-      final response = await PeternakService.getListPeternak(_userId);
+      print('Kelompok ID: $_kelompokId');
+      final response = await PeternakService.getListPeternak(_kelompokId);
 
       if (mounted) {
         setState(() {
           if (response['success']) {
-            _anggotaList = response['data'] ?? [];
+            final allMembers = response['data'] ?? [];
+
+            // ✅ Filter: Only show ACTIVE members
+            _anggotaList = allMembers.where((member) {
+              final status =
+                  member['status']?.toString().toUpperCase() ?? 'ACTIVE';
+              return status == 'ACTIVE';
+            }).toList();
+
+            print('📊 Total members: ${allMembers.length}');
+            print('✅ Active members: ${_anggotaList.length}');
           }
           _isLoading = false;
         });
@@ -72,12 +82,7 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
           ),
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            onPressed: _loadData,
-            icon: const Icon(Icons.refresh, color: Colors.white),
-          ),
-        ],
+        // ✅ Refresh icon removed - pull-to-refresh available
       ),
       body: _isLoading
           ? const Center(
@@ -346,8 +351,8 @@ class _DaftarAnggotaScreenState extends State<DaftarAnggotaScreen> {
                 _buildDetailRow(
                     'Telepon', anggota['phone1'] ?? anggota['phone2'] ?? '-'),
                 _buildDetailRow('Email', anggota['email'] ?? '-'),
-                _buildDetailRow(
-                    'Gender', anggota['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
+                _buildDetailRow('Gender',
+                    anggota['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
                 _buildDetailRow('Status', anggota['status'] ?? 'ACTIVE'),
                 _buildDetailRow('Tgl. Registrasi',
                     _formatDate(anggota['tgl_registrasi'] ?? '')),

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../config/app_config.dart'; // Sesuaikan path
-import '../../models/ternak_model.dart'; // Sesuaikan path
+import '../config/app_config.dart'; // ✅ Fix: gunakan ../ bukan ../../
+import '../models/ternak_model.dart'; // ✅ Fix: gunakan ../ bukan ../../
 
 class TernakService {
   // Get Ternak Data

@@ -163,7 +163,7 @@ class _TernakDetailScreenState extends State<TernakDetailScreen> {
 
                       const Text('Monitoring Terakhir', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 12),
-                      // Container(
+                      Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: AppColors.white,
